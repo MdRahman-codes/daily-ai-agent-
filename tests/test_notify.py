@@ -52,6 +52,33 @@ class NotifyTests(unittest.TestCase):
         self.assertNotIn('Adhuri', ''.join(messages))
         self.assertNotIn('Open briefing', ''.join(messages))
 
+    def test_ringgit_message_and_learning(self):
+        data = {
+          'date_bn':'মঙ্গলবার, ১ ডিসেম্বর ২০২৬',
+          'business_idea':{'title':'ক্যাম্পাসের বই-সেবা',
+              'overview':'কম খরচে পরিকল্পনা', 'target_customer':'শিক্ষার্থী',
+              'demand_reason':'পড়ার চাহিদা', 'validation_plan':'বিনামূল্যে বাজার যাচাই',
+              'risks':'অনুমতির সমস্যা', 'startup_cost_myr_min':100,
+              'startup_cost_myr_max':120, 'student_pass_warning_bn':'লিখিত অনুমতি ছাড়া নয়'},
+          'research_paper':{'title_bn':'সাইবার নিরাপত্তা গবেষণা',
+              'url':'https://arxiv.org/abs/1',
+              'summary':{'overview':'গবেষণার সারাংশ','problem_bn':'সমস্যা','method_bn':'পদ্ধতি',
+                         'key_findings':['এক','দুই','তিন'],'example_bn':'কাল্পনিক উদাহরণ',
+                         'student_takeaway_bn':'শিক্ষা','limitations':'সীমাবদ্ধতা'}},
+          'facts':[{'claim':'প্রথম','explanation':'ব্যাখ্যা'}, {'claim':'দ্বিতীয়','explanation':'ব্যাখ্যা'}],
+          'learning':{'fact_topics':['খাবার','মহাকাশ'],
+              'sentence_structure':{'pattern_en':'I feel like + V-ing'},
+              'phrase':{'text_en':'Over the moon'},
+              'cybersecurity_words':[{'word_en':'Firewall','meaning_bn':'সুরক্ষা','concept_bn':'নিয়ন্ত্রণ'},
+                                     {'word_en':'Malware','meaning_bn':'ক্ষতিকর','concept_bn':'ক্ষতি'}]}
+        }
+        messages=notify.build_messages(data)
+        self.assertEqual(len(messages),3)
+        self.assertTrue(all(len(m) < 3900 for m in messages))
+        self.assertIn('RM',messages[0])
+        self.assertIn('লিখিত অনুমতি',messages[0])
+        self.assertIn('I feel like + V-ing',messages[2])
+
     def test_safe_text_escapes_html(self):
         self.assertEqual(notify.safe_text('<hello & "world">'), '&lt;hello &amp; &quot;world&quot;&gt;')
 

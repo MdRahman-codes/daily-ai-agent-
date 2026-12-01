@@ -204,6 +204,30 @@ class GenerateTests(unittest.TestCase):
         self.assertTrue(generate.has_fact_repeat([{"claim": "প্রথম তথ্য"}, {"claim": "অন্য তথ্য"}], history))
         self.assertFalse(generate.has_fact_repeat([{"claim": "একটি তথ্য"}, {"claim": "অন্য তথ্য"}], history))
 
+    def test_lessons_rotate_without_repeating_during_month(self):
+        from datetime import datetime, timedelta, timezone
+        from curriculum import daily_lesson
+        start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        daily = [daily_lesson(start + timedelta(days=i)) for i in range(31)]
+        self.assertEqual(len({x['sentence_structure']['pattern_en'] for x in daily}), 31)
+        self.assertEqual(len({x['phrase']['text_en'] for x in daily}), 31)
+        words = [w['word_en'] for item in daily for w in item['cybersecurity_words']]
+        self.assertEqual(len(set(words)), 62)
+        self.assertTrue(all(len(x['fact_topics']) == 2 for x in daily))
+
+    def test_student_business_budgets_in_ringgit(self):
+        idea = {'startup_cost_breakdown': [
+            {'item': 'সরঞ্জাম', 'estimated_myr': 500},
+            {'item': 'পরিকল্পনা', 'estimated_myr': 100},
+            {'item': 'পণ্য', 'estimated_myr': 400},
+        ], 'illustrative_monthly_revenue_myr': 400,
+           'illustrative_monthly_expenses_myr': 350}
+        generate.calculate_startup_costs(idea)
+        self.assertEqual(idea['startup_cost_myr_min'], 1000)
+        self.assertEqual(idea['illustrative_monthly_roi_percent'], 5.0)
+        self.assertIn('অনুমতি', idea['student_pass_warning_bn'])
+        self.assertIsNone(idea['success_probability'])
+
     def test_model_chain_removes_duplicates(self):
         with (
             patch.object(generate, 'MODEL', 'one'),
