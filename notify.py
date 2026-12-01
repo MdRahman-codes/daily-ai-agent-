@@ -67,7 +67,7 @@ def build_messages(data: dict) -> list[str]:
     if not isinstance(findings, list):
         findings = []
     finding_lines = "\n".join(
-        f"• {safe_text(item, 250)}" for item in findings[:4]
+        f"• {safe_text(item, 180)}" for item in findings[:4]
     )
     business_message = (
         "💡 <b>মালয়েশিয়ায় শিক্ষার্থীর জন্য আজকের ব্যবসার পরিকল্পনা</b>\n"
@@ -88,41 +88,41 @@ def build_messages(data: dict) -> list[str]:
         "🔐 <b>আজকের সাইবার নিরাপত্তা গবেষণা — সহজ বাংলা</b>\n"
         f"📅 {day}\n"
         f"<b>{safe_text(paper.get('title_bn') or summary.get('title_bn'), 260)}</b>\n\n"
-        f"<b>গবেষণার মূল কথা:</b>\n{safe_text(summary.get('overview'), 1180)}\n\n"
-        f"<b>কোন সমস্যার সমাধান খোঁজা হয়েছে?</b>\n{safe_text(summary.get('problem_bn'), 480)}\n\n"
-        f"<b>গবেষকেরা কীভাবে কাজ করেছেন?</b>\n{safe_text(summary.get('method_bn'), 480)}\n\n"
+        f"<b>গবেষণার মূল কথা:</b>\n{safe_text(summary.get('overview'), 870)}\n\n"
+        f"<b>কোন সমস্যার সমাধান খোঁজা হয়েছে?</b>\n{safe_text(summary.get('problem_bn'), 340)}\n\n"
+        f"<b>গবেষকেরা কীভাবে কাজ করেছেন?</b>\n{safe_text(summary.get('method_bn'), 340)}\n\n"
         f"<b>মূল শেখার বিষয়:</b>\n{finding_lines}\n\n"
-        f"<b>সহজ উদাহরণ:</b> {safe_text(summary.get('example_bn'), 350)}\n"
-        f"<b>শিক্ষার্থীর জন্য:</b> {safe_text(summary.get('student_takeaway_bn'), 350)}\n"
-        f"<b>সীমাবদ্ধতা:</b> {safe_text(summary.get('limitations'), 260)}\n"
+        f"<b>সহজ উদাহরণ:</b> {safe_text(summary.get('example_bn'), 240)}\n"
+        f"<b>শিক্ষার্থীর জন্য:</b> {safe_text(summary.get('student_takeaway_bn'), 220)}\n"
+        f"<b>সীমাবদ্ধতা:</b> {safe_text(summary.get('limitations'), 180)}\n"
         f"<a href=\"{esc(source)}\">মূল গবেষণাপত্র দেখুন</a>"
     )
     words_formatted = "\n".join(
-        f"<b>{i}. {safe_text(word.get('word_en'), 70)}</b> — {safe_text(word.get('meaning_bn'), 90)}\n"
-        f"{safe_text(word.get('concept_bn'), 210)}"
+        f"<b>{i}. {safe_text(word.get('word_en'), 60)}</b> — {safe_text(word.get('meaning_bn'), 75)}\n"
+        f"{safe_text(word.get('concept_bn'), 130)}"
         for i, word in enumerate(words, start=1)
     )
     third_message = (
         "✨ <b>আজকের দুটি ভিন্ন ধরনের তথ্য ও ইংরেজি শেখা</b>\n"
         f"📅 {day}\n\n"
-        f"<b>১. {safe_text((lesson.get('fact_topics') or ['প্রথম বিষয়'])[0], 80)}:</b> "
-        f"{safe_text(facts[0].get('claim'), 175)}\n"
-        f"{safe_text(facts[0].get('explanation'), 370)}\n\n"
-        f"<b>২. {safe_text((lesson.get('fact_topics') or ['', 'দ্বিতীয় বিষয়'])[1], 80)}:</b> "
-        f"{safe_text(facts[1].get('claim'), 175)}\n"
-        f"{safe_text(facts[1].get('explanation'), 370)}\n\n"
+        f"<b>১. {safe_text((lesson.get('fact_topics') or ['প্রথম বিষয়'])[0], 55)}:</b> "
+        f"{safe_text(facts[0].get('claim'), 145)}\n"
+        f"{safe_text(facts[0].get('explanation'), 270)}\n\n"
+        f"<b>২. {safe_text((lesson.get('fact_topics') or ['', 'দ্বিতীয় বিষয়'])[1], 55)}:</b> "
+        f"{safe_text(facts[1].get('claim'), 145)}\n"
+        f"{safe_text(facts[1].get('explanation'), 270)}\n\n"
         "📝 <b>আজকের বাক্যগঠন</b>\n"
-        f"<b>{safe_text(structure.get('pattern_en'), 100)}</b>\n"
-        f"<b>অর্থ:</b> {safe_text(structure.get('meaning_bn'), 150)}\n"
-        f"<b>নিয়ম:</b> {safe_text(structure.get('concept_bn'), 220)}\n"
-        f"<b>উদাহরণ:</b> {safe_text(structure.get('example_en'), 130)}\n"
-        f"{safe_text(structure.get('example_bn'), 150)}\n\n"
+        f"<b>{safe_text(structure.get('pattern_en'), 80)}</b>\n"
+        f"<b>অর্থ:</b> {safe_text(structure.get('meaning_bn'), 120)}\n"
+        f"<b>নিয়ম:</b> {safe_text(structure.get('concept_bn'), 150)}\n"
+        f"<b>উদাহরণ:</b> {safe_text(structure.get('example_en'), 100)}\n"
+        f"{safe_text(structure.get('example_bn'), 100)}\n\n"
         "💬 <b>আজকের ইংরেজি বাক্যাংশ</b>\n"
-        f"<b>{safe_text(phrase.get('text_en'), 100)}</b>\n"
-        f"<b>অর্থ:</b> {safe_text(phrase.get('meaning_bn'), 140)}\n"
-        f"<b>ব্যবহার:</b> {safe_text(phrase.get('concept_bn'), 175)}\n"
-        f"<b>উদাহরণ:</b> {safe_text(phrase.get('example_en'), 130)}\n"
-        f"{safe_text(phrase.get('example_bn'), 140)}\n\n"
+        f"<b>{safe_text(phrase.get('text_en'), 70)}</b>\n"
+        f"<b>অর্থ:</b> {safe_text(phrase.get('meaning_bn'), 110)}\n"
+        f"<b>ব্যবহার:</b> {safe_text(phrase.get('concept_bn'), 130)}\n"
+        f"<b>উদাহরণ:</b> {safe_text(phrase.get('example_en'), 110)}\n"
+        f"{safe_text(phrase.get('example_bn'), 100)}\n\n"
         "🛡️ <b>আজকের সাইবার নিরাপত্তার দুটি শব্দ</b>\n"
         f"{words_formatted}"
     )
