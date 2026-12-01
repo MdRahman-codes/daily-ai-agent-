@@ -9,6 +9,8 @@ from pathlib import Path
 
 import requests
 
+from delivery_state import GitHubLedger, DuplicateUnsafe, LedgerError, content_day, messages_hash, today_bangladesh
+
 DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 
 
@@ -133,10 +135,28 @@ def build_messages(data: dict) -> list[str]:
     return result
 
 
-def send_message(api_url: str, chat_id: str, message: str) -> None:
-    """Retry transient Telegram errors; avoid ever printing the bot token."""
+
+class RetryableSendFailure(RuntimeError):
+    """Telegram explicitly rejected the send and it is safe to try later."""
+
+
+class PermanentSendFailure(RuntimeError):
+    """Telegram rejected the message with a non-retryable error."""
+
+
+class AmbiguousSendFailure(RuntimeError):
+    """Telegram may have received the message; do NOT automatically send again."""
+
+
+def send_message(api_url: str, chat_id: str, message: str) -> int:
+    """Return Telegram's confirmed message ID.
+
+    Retry *only* an explicit HTTP 429 response (Telegram rejected this request).
+    A timeout, connection failure or server 5xx may occur after acceptance,
+    so blindly retrying can produce duplicate SMS.
+    """
     if len(message) > 3900:
-        raise RuntimeError("Telegram message is too long")
+        raise PermanentSendFailure("Telegram message is too long")
     payload = {
         "chat_id": chat_id, "text": message,
         "parse_mode": "HTML", "disable_web_page_preview": True
@@ -144,24 +164,83 @@ def send_message(api_url: str, chat_id: str, message: str) -> None:
     for attempt in range(1, 4):
         try:
             response = requests.post(api_url, json=payload, timeout=(10, 30))
-        except requests.RequestException as exc:
-            if attempt == 3:
-                raise RuntimeError(f"Telegram network failure ({type(exc).__name__}); secret hidden") from None
-            time.sleep(2 ** (attempt - 1))
-            continue
+        except requests.RequestException:
+            raise AmbiguousSendFailure(
+                "Telegram response not confirmed; automated resend blocked to avoid duplicates"
+            ) from None
         try:
             data = response.json()
-        except ValueError:
-            data = {}
-        if response.ok and isinstance(data, dict) and data.get("ok") is True:
-            return
-        code = data.get("error_code", response.status_code) if isinstance(data, dict) else response.status_code
-        if code not in {429, 500, 502, 503, 504} or attempt == 3:
-            raise RuntimeError(f"Telegram API returned HTTP {code}; secret hidden")
-        params = data.get("parameters", {}) if isinstance(data, dict) else {}
-        retry_after = params.get("retry_after", 0) if isinstance(params, dict) else 0
-        time.sleep(min(retry_after, 30) if isinstance(retry_after, int) and retry_after > 0
-                   else 2 ** (attempt - 1))
+        except (ValueError, TypeError):
+            raise AmbiguousSendFailure("Telegram returned unreadable response; automated resend blocked") from None
+        if not isinstance(data, dict):
+            raise AmbiguousSendFailure("Telegram returned invalid response; automated resend blocked")
+        if response.ok and data.get("ok") is True:
+            result = data.get("result")
+            message_id = result.get("message_id") if isinstance(result, dict) else None
+            if type(message_id) is not int:
+                raise AmbiguousSendFailure(
+                    "Telegram accepted request but message identifier was missing; retry blocked"
+                )
+            return message_id
+        code = data.get("error_code", response.status_code)
+        if code == 429 and not data.get("ok"):
+            if attempt == 3:
+                raise RetryableSendFailure("Telegram rate limit persisted after three explicit rejections")
+            parameters = data.get("parameters", {})
+            retry_after = parameters.get("retry_after", 0) if isinstance(parameters, dict) else 0
+            time.sleep(min(retry_after, 30) if isinstance(retry_after, int) and retry_after > 0
+                       else 2 ** (attempt - 1))
+            continue
+        if isinstance(code, int) and 500 <= code < 600:
+            raise AmbiguousSendFailure(
+                f"Telegram HTTP {code}; delivery may have succeeded, automated retry blocked"
+            )
+        if isinstance(code, int) and 400 <= code < 500:
+            raise PermanentSendFailure(f"Telegram explicitly rejected this message (HTTP {code})")
+        raise AmbiguousSendFailure("Telegram response did not confirm delivery; retry blocked")
+    raise RetryableSendFailure("Telegram request was not accepted")
+
+
+def deliver(briefing: dict, store: GitHubLedger, token: str,
+            chat_id: str, run_id: str) -> int:
+    """Send only unconfirmed/retryable slots, never repeat a confirmed slot."""
+    messages = build_messages(briefing)
+    day = content_day(briefing)
+    if day != today_bangladesh():
+        raise LedgerError("Refusing to send a stale or future dated briefing")
+    digest = messages_hash(messages)
+    api_url = f"https://api.telegram.org/bot{token}/sendMessage"
+    newly_sent = 0
+    for index, message in enumerate(messages):
+        if not store.claim(day, digest, index, run_id):
+            print(f"Telegram message {index + 1}/3 already delivered; skipping duplicate.")
+            continue
+        try:
+            message_id = send_message(api_url, chat_id, message)
+        except RetryableSendFailure:
+            store.complete(day, index, run_id, "retryable")
+            print(f"Telegram message {index + 1}/3 explicitly rejected temporarily; safe to retry later.")
+            raise
+        except PermanentSendFailure:
+            store.complete(day, index, run_id, "permanent_failure")
+            print(f"Telegram message {index + 1}/3 permanently rejected; manual review required.")
+            raise
+        except AmbiguousSendFailure:
+            store.complete(day, index, run_id, "uncertain")
+            print(f"Telegram message {index + 1}/3 has uncertain delivery; automatic retry prohibited.")
+            raise
+        except Exception:
+            # No guess: the provider might have received the request.
+            # If this persistence fails the 'sending' intent still blocks retries.
+            store.complete(day, index, run_id, "uncertain")
+            raise RuntimeError("Unknown send outcome; manual reconciliation required") from None
+        # Persistence must succeed before we report successful delivery. A
+        # failed commit leaves 'sending', forcing operator review, not a duplicate.
+        store.complete(day, index, run_id, "sent", message_id)
+        newly_sent += 1
+        print(f"Telegram message {index + 1}/3 sent and recorded.")
+    print("All three Telegram delivery slots are confirmed.")
+    return newly_sent
 
 
 def main() -> None:
@@ -171,12 +250,8 @@ def main() -> None:
     if not content.is_file():
         raise RuntimeError("Daily briefing content not found")
     briefing = json.loads(content.read_text(encoding="utf-8"))
-    messages = build_messages(briefing)
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    for index, message in enumerate(messages, start=1):
-        send_message(url, chat_id, message)
-        print(f"Telegram message {index}/3 sent.")
-    print("Sent all three Telegram notifications.")
+    store = GitHubLedger.from_environment()  # mandatory: do not send without persistent state
+    deliver(briefing, store, token, chat_id, os.environ.get("GITHUB_RUN_ID", "manual"))
 
 
 if __name__ == "__main__":
