@@ -4,122 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>দৈনিক জ্ঞানবার্তা</title>
+<title>দৈনিক জ্ঞানবার্তা — মালয়েশিয়া ও সাইবার নিরাপত্তা</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light dark}
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--tg-theme-bg-color,#f6f7fb);color:var(--tg-theme-text-color,#18202b)}
-main{max-width:760px;margin:0 auto;padding:16px 13px 75px}
-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:8px 0 22px}
-h1{font-size:24px;margin:0 0 6px;line-height:1.35}h2{font-size:20px;margin:0 0 12px}h3{font-size:18px;margin:0 0 10px}
-.muted{color:var(--tg-theme-hint-color,#6d7483)}.card{background:var(--tg-theme-secondary-bg-color,#fff);padding:17px;margin:14px 0;border:1px solid #8883;border-radius:17px}
-.badge{background:#e2dcfd;color:#42228e;border-radius:999px;padding:6px 10px;font-size:12px;white-space:nowrap}
-.highlight{font-weight:700;padding:12px;margin:12px 0;border:1px solid #8885;border-radius:10px}
-.field{margin:13px 0;line-height:1.55}.field strong{display:block;margin-bottom:3px}
-.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--tg-theme-button-color,#2869c8);color:var(--tg-theme-button-text-color,#fff);font:inherit;font-weight:650;cursor:pointer}
-.btn:focus-visible,a:focus-visible{outline:3px solid var(--tg-theme-link-color,#2869c8);outline-offset:2px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--tg-theme-bg-color,#f6f7fb);color:var(--tg-theme-text-color,#18202b)}
+main{max-width:790px;margin:0 auto;padding:17px 13px 65px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:5px 0 18px}
+h1{font-size:24px;line-height:1.4;margin:0 0 5px}h2{font-size:20px;line-height:1.4;margin:0 0 12px}h3{font-size:17px;margin:14px 0 8px}
+p{line-height:1.65}.muted{color:var(--tg-theme-hint-color,#647085)}
+.card{background:var(--tg-theme-secondary-bg-color,#fff);border:1px solid #8883;padding:18px;margin:14px 0;border-radius:17px}
+.badge{background:#e6e0ff;color:#44229e;border-radius:999px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.highlight{padding:12px;margin:12px 0;border:1px solid #8886;border-radius:12px;font-weight:650}
+.warning{border-left:4px solid #bf8842;padding:11px 13px;margin:12px 0;line-height:1.6}
+.field{line-height:1.6;margin:12px 0}.field strong{display:block;margin-bottom:3px}
+.lesson{border-top:1px solid #8884;padding-top:14px;margin-top:14px}
+.btn{border:0;border-radius:10px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;color:var(--tg-theme-button-text-color,#fff);background:var(--tg-theme-button-color,#2869c8)}
 .hidden{display:none!important}a{color:var(--tg-theme-link-color,#2869c8);overflow-wrap:anywhere}
-.note{font-size:13px;line-height:1.55}.fact{border-bottom:1px solid #8883;padding:0 0 12px;margin-bottom:12px;line-height:1.55}
-@media(max-width:500px){main{padding:12px 12px 64px}.card{padding:14px}h1{font-size:21px}.badge{font-size:11px}}
+.note{font-size:13px;line-height:1.6}ul{padding-left:22px;line-height:1.7}
+@media(max-width:500px){main{padding:12px 12px 60px}.card{padding:14px}h1{font-size:21px}.badge{font-size:11px}}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>দৈনিক জ্ঞানবার্তা</h1><div id="date" class="muted">সর্বশেষ তথ্য আনা হচ্ছে…</div></div><span class="badge">প্রতিদিন · বাংলাদেশ</span></header>
-<div id="loading" class="card">দৈনিক তথ্য লোড হচ্ছে…</div>
+<header><div><h1>দৈনিক জ্ঞানবার্তা</h1><div id="date" class="muted">সর্বশেষ তথ্য আনা হচ্ছে…</div></div><span class="badge">মালয়েশিয়া · সাইবার নিরাপত্তা</span></header>
+<div id="loading" class="card">আজকের তথ্য লোড হচ্ছে…</div>
 <div id="app" class="hidden">
-<section class="card">
-<h2>💡 আজকের ব্যবসার ধারণা</h2>
-<h3 id="businessTitle"></h3>
-<p id="businessOverview"></p>
-<p id="businessMeta" class="muted"></p>
-<div class="highlight" id="startupCost"></div>
-<div class="highlight" id="monthlyRoi"></div>
-<p class="note muted">লাভের হারটি অনুমানভিত্তিক। আসল আয় ও ব্যয় ভিন্ন হতে পারে এবং লাভের নিশ্চয়তা নেই।</p>
-<button class="btn" type="button" id="interested" aria-expanded="false">বিস্তারিত ব্যবসার পরিকল্পনা দেখুন</button>
-<div id="fullPlan" class="hidden"></div>
-</section>
-<section class="card">
-<h2>🔬 আজকের তথ্যপ্রযুক্তি গবেষণা</h2>
-<h3 id="paperTitle"></h3>
-<p id="paperOverview"></p>
-<div id="paperFindings"></div>
-<p id="paperMeta" class="note muted"></p>
-<a id="paperLink" target="_blank" rel="noopener noreferrer">মূল গবেষণাপত্র দেখুন</a>
-</section>
-<section class="card"><h2>✨ আজকের দুটি আকর্ষণীয় তথ্য</h2><div id="facts"></div></section>
-<p id="verification" class="note muted"></p>
-</div>
-</main>
+<section class="card"><h2>💡 মালয়েশিয়ায় শিক্ষার্থীর জন্য ব্যবসার পরিকল্পনা</h2><h3 id="businessTitle"></h3>
+<p id="businessOverview"></p><div id="businessMeta"></div>
+<div id="startupCost" class="highlight"></div><div id="monthlyRoi" class="highlight"></div>
+<div id="legalWarning" class="warning"></div>
+<p class="note muted">শিক্ষার্থী পাসে ব্যবসার স্বয়ংক্রিয় অনুমতি নেই। বিনিয়োগ ও লাভের হার কেবল উদাহরণভিত্তিক অনুমান।</p>
+<button id="businessToggle" class="btn" type="button" aria-expanded="false">বিস্তারিত ব্যবসার পরিকল্পনা</button>
+<div id="businessDetails" class="hidden"></div><div id="legalSources" class="note"></div></section>
+<section class="card"><h2>🔐 সাইবার নিরাপত্তা গবেষণা — সহজ বাংলা</h2><h3 id="paperTitle"></h3><div id="paperContent"></div><a id="paperLink" target="_blank" rel="noopener noreferrer">মূল গবেষণাপত্র দেখুন</a></section>
+<section class="card"><h2>✨ আজকের দুটি ভিন্ন বিষয়ের তথ্য</h2><div id="facts"></div></section>
+<section class="card"><h2>📝 আজকের ইংরেজি বাক্যগঠন</h2><div id="sentence"></div></section>
+<section class="card"><h2>💬 আজকের ইংরেজি বাক্যাংশ</h2><div id="phrase"></div></section>
+<section class="card"><h2>🛡️ আজকের সাইবার নিরাপত্তার দুটি শব্দ</h2><div id="cyberWords"></div></section>
+<p id="verification" class="muted note"></p>
+</div></main>
 <script>
-const get=id=>document.getElementById(id);
-const tg=window.Telegram?.WebApp;
-tg?.ready();tg?.expand();
-const div=(tag,text)=>{const el=document.createElement(tag);el.textContent=text??'';return el};
-const digits="০১২৩৪৫৬৭৮৯";
-const toBangla=n=>String(n).replace(/[0-9]/g,d=>digits[Number(d)]);
-const money=n=>"৳"+toBangla(Number(n).toLocaleString("en-US",{maximumFractionDigits:0}));
-function addField(parent,title,value){
- const row=div("div","");row.className="field";
- row.append(div("strong",title),div("div",String(value??"তথ্য পাওয়া যায়নি")));
- parent.append(row);
-}
-function setSecureLink(anchor,url){
- anchor.removeAttribute("href");
- if(typeof url!=="string")return;
- try{const x=new URL(url);if(x.protocol==="https:")anchor.href=x.href}catch{}
-}
+const $=id=>document.getElementById(id);
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text??'';return e};
+const bangla=s=>String(s).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[Number(d)]);
+const ringgit=n=>"RM "+bangla(Number(n).toLocaleString("en-US",{maximumFractionDigits:0}));
+function field(parent,label,value){const row=node("div","");row.className="field";row.append(node("strong",label),node("div",String(value??"তথ্য পাওয়া যায়নি")));parent.append(row)}
+function link(parent,title,url){if(typeof url!=="string")return;try{const x=new URL(url);if(x.protocol!=="https:")return;const a=node("a",title);a.href=x.href;a.target="_blank";a.rel="noopener noreferrer";parent.append(a)}catch{}}
+function lesson(parent,entry,pattern,concept){parent.replaceChildren();field(parent,pattern,entry?.pattern_en||entry?.text_en||"");field(parent,"বাংলা অর্থ",entry?.meaning_bn);field(parent,concept,entry?.concept_bn);field(parent,"ইংরেজি উদাহরণ",entry?.example_en);field(parent,"উদাহরণের বাংলা",entry?.example_bn)}
 function render(data){
- const b=data.business_idea||{},paper=data.research_paper||{},summary=paper.summary||{};
- get("date").textContent=data.date_bn||"সর্বশেষ প্রকাশিত তথ্য";
- get("businessTitle").textContent=b.title||"ব্যবসার তথ্য পাওয়া যায়নি";
- get("businessOverview").textContent=b.overview||"";
- get("businessMeta").textContent="সম্ভাব্য ক্রেতা: "+(b.target_customer||"তথ্য নেই")+" · আয়ের উৎস: "+(b.revenue_model||"তথ্য নেই");
- get("startupCost").textContent=Number.isFinite(b.startup_cost_bdt_min)&&Number.isFinite(b.startup_cost_bdt_max)
-    ?"আনুমানিক প্রাথমিক বিনিয়োগ: "+money(b.startup_cost_bdt_min)+" থেকে "+money(b.startup_cost_bdt_max)
-    :"বিনিয়োগের আনুমানিক হিসাব পাওয়া যায়নি";
- get("monthlyRoi").textContent=Number.isFinite(b.illustrative_monthly_roi_percent)
-    ?"আনুমানিক মাসিক লাভের হার: "+toBangla(b.illustrative_monthly_roi_percent.toFixed(1))+"%"
-    :"মাসিক লাভের হারের হিসাব পাওয়া যায়নি";
- get("interested").onclick=()=>{
-   const target=get("fullPlan");target.classList.toggle("hidden");
-   get("interested").setAttribute("aria-expanded",String(!target.classList.contains("hidden")));
-   target.replaceChildren();if(target.classList.contains("hidden"))return;
-   for(const [title,key] of [["সমস্যা ও প্রয়োজন","problem"],["চাহিদার সম্ভাব্য কারণ","demand_reason"],["কাজ শুরুর প্রথম ধাপ","first_step"],["ছোট পরিসরে যাচাই","validation_plan"],["সম্ভাব্য ঝুঁকি","risks"],["বিশেষ সতর্কতা","confidence_note"]]){
-     addField(target,title,b[key]);
-   }
-   if(Array.isArray(b.startup_cost_breakdown)){
-     target.append(div("h3","প্রাথমিক বিনিয়োগের খাতসমূহ"));
-     b.startup_cost_breakdown.forEach(item=>{
-       if(item&&typeof item.item==="string"&&Number.isFinite(item.estimated_bdt))addField(target,item.item,money(item.estimated_bdt));
-     });
-   }
-   if(Number.isFinite(b.illustrative_monthly_revenue_bdt))addField(target,"আনুমানিক মাসিক আয়",money(b.illustrative_monthly_revenue_bdt));
-   if(Number.isFinite(b.illustrative_monthly_expenses_bdt))addField(target,"আনুমানিক মাসিক খরচ",money(b.illustrative_monthly_expenses_bdt));
-   if(Number.isFinite(b.illustrative_monthly_net_profit_bdt))addField(target,"আনুমানিক মাসিক নিট লাভ বা ক্ষতি",money(b.illustrative_monthly_net_profit_bdt));
-   addField(target,"হিসাব সম্পর্কে সতর্কতা",b.roi_disclaimer||"এটি অনুমানভিত্তিক হিসাব, লাভের নিশ্চয়তা নয়।");
+ const b=data.business_idea||{},paper=data.research_paper||{},summary=paper.summary||{},education=data.learning||{};
+ $("date").textContent=data.date_bn||"সর্বশেষ প্রকাশিত তথ্য";$("businessTitle").textContent=b.title||"ব্যবসার পরিকল্পনা";$("businessOverview").textContent=b.overview||"";
+ $("businessMeta").replaceChildren();field($("businessMeta"),"সম্ভাব্য ক্রেতা",b.target_customer);field($("businessMeta"),"চাহিদার কারণ",b.demand_reason);
+ $("startupCost").textContent=Number.isFinite(b.startup_cost_myr_min)?"প্রাথমিক বিনিয়োগ: "+ringgit(b.startup_cost_myr_min)+" থেকে "+ringgit(b.startup_cost_myr_max):"মালয়েশিয়ান রিঙ্গিতে খরচের হিসাব নেই";
+ $("monthlyRoi").textContent=Number.isFinite(b.illustrative_monthly_roi_percent)?"উদাহরণভিত্তিক মাসিক লাভের হার: "+bangla(b.illustrative_monthly_roi_percent.toFixed(1))+"%":"মাসিক লাভের হারের হিসাব নেই";
+ $("legalWarning").textContent=b.student_pass_warning_bn||"বিশ্ববিদ্যালয় ও ইমিগ্রেশনের প্রয়োজনীয় অনুমতি ছাড়া ব্যবসা শুরু করবে না।";
+ $("businessToggle").onclick=()=>{
+   const target=$("businessDetails"),hidden=target.classList.toggle("hidden");$("businessToggle").setAttribute("aria-expanded",String(!hidden));target.replaceChildren();if(hidden)return;
+   for(const [title,key] of [["সমস্যা","problem"],["আয়ের পরিকল্পনা","revenue_model"],["প্রথম পদক্ষেপ","first_step"],["বিনা আয়ে চাহিদা যাচাই","validation_plan"],["ঝুঁকি","risks"],["আইনগত অনুমতির ধাপ","legal_approval_steps_bn"],["সতর্কতা","confidence_note"]])field(target,title,b[key]);
+   target.append(node("h3","সম্ভাব্য ব্যয়ের তালিকা (রিঙ্গিত)"));
+   for(const item of (Array.isArray(b.startup_cost_breakdown)?b.startup_cost_breakdown:[]))if(item&&Number.isFinite(item.estimated_myr))field(target,item.item,ringgit(item.estimated_myr));
+   if(Number.isFinite(b.illustrative_monthly_revenue_myr))field(target,"মাসিক উদাহরণভিত্তিক আয়",ringgit(b.illustrative_monthly_revenue_myr));
+   if(Number.isFinite(b.illustrative_monthly_expenses_myr))field(target,"মাসিক উদাহরণভিত্তিক খরচ",ringgit(b.illustrative_monthly_expenses_myr));
+   if(Number.isFinite(b.illustrative_monthly_net_profit_myr))field(target,"মাসিক উদাহরণভিত্তিক লাভ/ক্ষতি",ringgit(b.illustrative_monthly_net_profit_myr));
+   field(target,"লাভের হার সম্পর্কে",b.roi_disclaimer);
  };
- get("paperTitle").textContent=paper.title_bn||summary.title_bn||"গবেষণার বাংলা শিরোনাম পাওয়া যায়নি";
- get("paperOverview").textContent=summary.overview||"";
- get("paperFindings").replaceChildren();
- for(const finding of Array.isArray(summary.key_findings)?summary.key_findings:[])get("paperFindings").append(div("p","• "+finding));
- get("paperMeta").textContent="গবেষণার ক্ষেত্র: "+(summary.field||"কম্পিউটার বিজ্ঞান")+" · প্রকাশের তারিখ: "+toBangla(paper.published||"অনির্দিষ্ট");
- setSecureLink(get("paperLink"),paper.url);
- get("facts").replaceChildren();
- for(const [i,fact] of (Array.isArray(data.facts)?data.facts:[]).entries()){
-   const row=div("div","");row.className="fact";
-   addField(row,i===0?"১. প্রাত্যহিক জীবনের তথ্য":"২. অন্যান্য আকর্ষণীয় তথ্য",fact.claim);
-   row.append(div("p",fact.explanation||""));
-   if(fact.source_url){
-     const link=div("a","উৎস দেখুন");setSecureLink(link,fact.source_url);if(link.hasAttribute("href")){link.target="_blank";link.rel="noopener noreferrer";row.append(link)}
-   }
-   get("facts").append(row);
- }
- get("verification").textContent=data.verification_note||"গুরুত্বপূর্ণ তথ্য মূল উৎস থেকে যাচাই করুন।";
- get("loading").classList.add("hidden");get("app").classList.remove("hidden");
+ $("legalSources").replaceChildren();
+ for(const u of (Array.isArray(b.legal_references)?b.legal_references:[])){const p=node("p","");link(p,"মালয়েশিয়ার সরকারি নিয়ম দেখুন",u);$("legalSources").append(p)}
+ $("paperTitle").textContent=paper.title_bn||summary.title_bn||"বাংলা গবেষণার শিরোনাম";
+ $("paperContent").replaceChildren();
+ for(const [title,key] of [["গবেষণার মূল কথা","overview"],["কোন সমস্যার সমাধান খোঁজা হয়েছে?","problem_bn"],["গবেষকেরা কীভাবে কাজ করেছেন?","method_bn"]])field($("paperContent"),title,summary[key]);
+ const list=node("ul","");for(const v of (Array.isArray(summary.key_findings)?summary.key_findings:[]))list.append(node("li",v));$("paperContent").append(node("h3","মূল শেখার বিষয়"),list);
+ for(const [title,key] of [["সহজ কাল্পনিক উদাহরণ","example_bn"],["একজন শিক্ষার্থীর শেখার বিষয়","student_takeaway_bn"],["সীমাবদ্ধতা","limitations"],["বাস্তবে সম্ভাব্য প্রয়োগ","practical_relevance"]])field($("paperContent"),title,summary[key]);
+ $("paperLink").removeAttribute("href");if(typeof paper.url==="string")try{const u=new URL(paper.url);if(u.protocol==="https:")$("paperLink").href=u.href}catch{}
+ $("facts").replaceChildren();const topics=education.fact_topics||["দৈনন্দিন বিষয়","অন্য একটি বিষয়"];
+ for(const [i,fact] of (Array.isArray(data.facts)?data.facts:[]).entries()){const box=node("div","");box.className="lesson";field(box,bangla(i+1)+". "+(topics[i]||"আকর্ষণীয় তথ্য"),fact.claim);box.append(node("p",fact.explanation||""));link(box,"তথ্যের উৎস",fact.source_url);$("facts").append(box)}
+ lesson($("sentence"),education.sentence_structure||{},"বাক্যগঠনের ধরন","ব্যবহারের নিয়ম");
+ lesson($("phrase"),education.phrase||{},"ইংরেজি বাক্যাংশ","প্রসঙ্গ ও ব্যবহার");
+ $("cyberWords").replaceChildren();
+ for(const [i,w] of (Array.isArray(education.cybersecurity_words)?education.cybersecurity_words:[]).entries()){const box=node("div","");box.className="lesson";field(box,bangla(i+1)+". শব্দ",w.word_en);field(box,"বাংলা অর্থ",w.meaning_bn);field(box,"সাইবার নিরাপত্তায় ব্যবহার",w.concept_bn);$("cyberWords").append(box)}
+ $("verification").textContent=data.verification_note||"গুরুত্বপূর্ণ তথ্য মূল উৎস থেকে যাচাই করুন।";$("loading").classList.add("hidden");$("app").classList.remove("hidden")
 }
-fetch("./content.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error("দৈনিক তথ্য পাওয়া যায়নি");return r.json()})
- .then(render).catch(e=>get("loading").textContent="দৈনিক তথ্য লোড করা যায়নি: "+e.message);
+fetch("./content.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error("তথ্য পাওয়া যায়নি");return r.json()}).then(render).catch(e=>$("loading").textContent="দৈনিক তথ্য লোড করা যায়নি: "+e.message);
 </script>
-</body>
-</html>
+</body></html>

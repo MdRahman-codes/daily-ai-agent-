@@ -11,23 +11,73 @@ class NotifyTests(unittest.TestCase):
             'date_bn': 'বৃহস্পতিবার, ২৬ নভেম্বর ২০২৬',
             'business_idea': {'title': 'দোকান', 'overview': 'বাংলা বিবরণ',
                               'target_customer': 'স্থানীয় ক্রেতা', 'revenue_model': 'পণ্য বিক্রি',
-                              'demand_reason': 'চাহিদা রয়েছে', 'startup_cost_bdt_min': 10000,
-                              'startup_cost_bdt_max': 12000,
+                              'demand_reason': 'চাহিদা রয়েছে', 'startup_cost_myr_min': 1000,
+                              'startup_cost_myr_max': 1200,
                               'illustrative_monthly_roi_percent': 7.5,
-                              'illustrative_monthly_net_profit_bdt': 750},
+                              'illustrative_monthly_net_profit_myr': 75,
+                              'student_pass_warning_bn': 'অনুমতি ছাড়া ব্যবসা নয়'},
             'research_paper': {'title': 'English paper title', 'title_bn': 'গবেষণার বাংলা শিরোনাম',
                                'url': 'https://arxiv.org/abs/1234.5678',
-                               'summary': {'overview': 'বাংলা গবেষণার সারাংশ', 'field': 'কম্পিউটার বিজ্ঞান'}},
+                               'summary': {'overview': 'বাংলা গবেষণার সারাংশ', 'field': 'সাইবার নিরাপত্তা',
+                                           'problem_bn': 'সমস্যার ব্যাখ্যা', 'method_bn': 'গবেষণার পদ্ধতি',
+                                           'key_findings': ['প্রথম শেখা', 'দ্বিতীয় শেখা', 'তৃতীয় শেখা'],
+                                           'example_bn': 'একটি কাল্পনিক উদাহরণ', 'student_takeaway_bn': 'শিক্ষার্থীর শেখার বিষয়'}},
             'facts': [{'claim': 'প্রথম তথ্য', 'explanation': 'প্রথম ব্যাখ্যা'},
-                      {'claim': 'দ্বিতীয় তথ্য', 'explanation': 'দ্বিতীয় ব্যাখ্যা'}]
+                      {'claim': 'দ্বিতীয় তথ্য', 'explanation': 'দ্বিতীয় ব্যাখ্যা'}],
+            'learning': {
+              'fact_topics': ['দেহ', 'মহাকাশ'],
+              'sentence_structure': {'pattern_en': 'I feel like + V-ing', 'meaning_bn': 'ইচ্ছে হচ্ছে',
+                  'concept_bn': 'ক্রিয়ার পরে -ing বসে', 'example_en': 'I feel like studying.',
+                  'example_bn': 'আমার পড়তে ইচ্ছে হচ্ছে'},
+              'phrase': {'text_en':'Over the moon','meaning_bn':'খুব আনন্দিত',
+                  'concept_bn':'খুব খুশির সময় বলি','example_en':'I am over the moon.',
+                  'example_bn':'আমি খুব খুশি'},
+              'cybersecurity_words': [
+                  {'word_en':'Firewall','meaning_bn':'সুরক্ষা প্রাচীর','concept_bn':'ট্রাফিক নিয়ন্ত্রণ'},
+                  {'word_en':'Malware','meaning_bn':'ক্ষতিকর সফটওয়্যার','concept_bn':'সিস্টেমের ক্ষতি করে'}]
+            }
         }
         messages = notify.build_messages(content)
         self.assertEqual(len(messages), 3)
         self.assertIn('৭.৫%', messages[0])
+        self.assertIn('RM', messages[0])
+        self.assertIn('শিক্ষার্থী', messages[0])
+        self.assertIn('গবেষকেরা কীভাবে', messages[1])
+        self.assertIn('I feel like + V-ing', messages[2])
+        self.assertIn('Over the moon', messages[2])
+        self.assertIn('Firewall', messages[2])
+        self.assertIn('Malware', messages[2])
         self.assertIn('গবেষণার বাংলা শিরোনাম', messages[1])
         self.assertNotIn('English paper title', messages[1])
         self.assertNotIn('Adhuri', ''.join(messages))
         self.assertNotIn('Open briefing', ''.join(messages))
+
+    def test_ringgit_message_and_learning(self):
+        data = {
+          'date_bn':'মঙ্গলবার, ১ ডিসেম্বর ২০২৬',
+          'business_idea':{'title':'ক্যাম্পাসের বই-সেবা',
+              'overview':'কম খরচে পরিকল্পনা', 'target_customer':'শিক্ষার্থী',
+              'demand_reason':'পড়ার চাহিদা', 'validation_plan':'বিনামূল্যে বাজার যাচাই',
+              'risks':'অনুমতির সমস্যা', 'startup_cost_myr_min':100,
+              'startup_cost_myr_max':120, 'student_pass_warning_bn':'লিখিত অনুমতি ছাড়া নয়'},
+          'research_paper':{'title_bn':'সাইবার নিরাপত্তা গবেষণা',
+              'url':'https://arxiv.org/abs/1',
+              'summary':{'overview':'গবেষণার সারাংশ','problem_bn':'সমস্যা','method_bn':'পদ্ধতি',
+                         'key_findings':['এক','দুই','তিন'],'example_bn':'কাল্পনিক উদাহরণ',
+                         'student_takeaway_bn':'শিক্ষা','limitations':'সীমাবদ্ধতা'}},
+          'facts':[{'claim':'প্রথম','explanation':'ব্যাখ্যা'}, {'claim':'দ্বিতীয়','explanation':'ব্যাখ্যা'}],
+          'learning':{'fact_topics':['খাবার','মহাকাশ'],
+              'sentence_structure':{'pattern_en':'I feel like + V-ing'},
+              'phrase':{'text_en':'Over the moon'},
+              'cybersecurity_words':[{'word_en':'Firewall','meaning_bn':'সুরক্ষা','concept_bn':'নিয়ন্ত্রণ'},
+                                     {'word_en':'Malware','meaning_bn':'ক্ষতিকর','concept_bn':'ক্ষতি'}]}
+        }
+        messages=notify.build_messages(data)
+        self.assertEqual(len(messages),3)
+        self.assertTrue(all(len(m) < 3900 for m in messages))
+        self.assertIn('RM',messages[0])
+        self.assertIn('লিখিত অনুমতি',messages[0])
+        self.assertIn('I feel like + V-ing',messages[2])
 
     def test_safe_text_escapes_html(self):
         self.assertEqual(notify.safe_text('<hello & "world">'), '&lt;hello &amp; &quot;world&quot;&gt;')
