@@ -79,6 +79,36 @@ class NotifyTests(unittest.TestCase):
         self.assertIn('লিখিত অনুমতি',messages[0])
         self.assertIn('I feel like + V-ing',messages[2])
 
+    @patch('notify.time.sleep')
+    @patch('notify.requests.post')
+    def test_http_500_does_not_retry_ambiguously_delivered_message(self, post, sleep):
+        from unittest.mock import Mock
+        failed=Mock(ok=False,status_code=500)
+        failed.json.return_value={'ok':False,'error_code':500}
+        post.return_value=failed
+        with self.assertRaises(notify.AmbiguousSendFailure):
+            notify.send_message('https://api.telegram.org/botFAKE/sendMessage','1','hello')
+        self.assertEqual(post.call_count,1)
+        sleep.assert_not_called()
+
+    @patch('notify.requests.post')
+    def test_http_400_is_permanent_failure(self, post):
+        from unittest.mock import Mock
+        failed=Mock(ok=False,status_code=400)
+        failed.json.return_value={'ok':False,'error_code':400}
+        post.return_value=failed
+        with self.assertRaises(notify.PermanentSendFailure):
+            notify.send_message('https://api.telegram.org/botFAKE/sendMessage','1','hello')
+
+    @patch('notify.requests.post')
+    def test_success_without_message_id_is_unsafe(self, post):
+        from unittest.mock import Mock
+        incomplete=Mock(ok=True,status_code=200)
+        incomplete.json.return_value={'ok':True}
+        post.return_value=incomplete
+        with self.assertRaises(notify.AmbiguousSendFailure):
+            notify.send_message('https://api.telegram.org/botFAKE/sendMessage','1','hello')
+
     def test_safe_text_escapes_html(self):
         self.assertEqual(notify.safe_text('<hello & "world">'), '&lt;hello &amp; &quot;world&quot;&gt;')
 
@@ -89,7 +119,7 @@ class NotifyTests(unittest.TestCase):
         throttled = Mock(ok=False, status_code=429)
         throttled.json.return_value = {"ok": False, "error_code": 429, "parameters": {"retry_after": 1}}
         success = Mock(ok=True, status_code=200)
-        success.json.return_value = {"ok": True}
+        success.json.return_value = {"ok": True, "result": {"message_id": 456}}
         post.side_effect = [throttled, success]
         notify.send_message('https://api.telegram.org/botFAKE/sendMessage', '1', 'hello')
         self.assertEqual(post.call_count, 2)
@@ -99,7 +129,7 @@ class NotifyTests(unittest.TestCase):
     def test_daily_sms_has_no_inline_button(self, post):
         from unittest.mock import Mock
         response = Mock(ok=True, status_code=200)
-        response.json.return_value = {"ok": True}
+        response.json.return_value = {"ok": True, "result": {"message_id": 123}}
         post.return_value = response
         notify.send_message('https://api.telegram.org/botFAKE/sendMessage', '1', 'demo')
         payload = post.call_args.kwargs['json']

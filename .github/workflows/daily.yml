@@ -107,10 +107,13 @@ jobs:
           path: site
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Send Telegram notifications
+      - name: Send Telegram notifications with persistent per-message deduplication
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: python notify.py
       - name: Remember successfully delivered topics (non-blocking)
         continue-on-error: true

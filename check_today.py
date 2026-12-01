@@ -5,6 +5,7 @@ by the unreliable GitHub Actions cron. The cron remains as a backup.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -89,9 +90,29 @@ def should_skip(event: str, repository: str, token: str, current_run_id: str,
                 print("Today's Telegram notification job already succeeded.")
                 return True
     except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
-        # Failing open may create a duplicate when GitHub's API is unavailable,
-        # but is preferable to suppressing the only scheduled morning briefing.
-        print(f"Unable to confirm delivery history ({type(exc).__name__}); trying delivery.")
+        print(f"Unable to confirm earlier workflow success ({type(exc).__name__}).")
+
+    # If a previous workflow already attempted some messages, regenerating a
+    # different briefing would overwrite its Pages content and make safe retry
+    # of the missing original messages impossible. Let the separate health
+    # workflow resume or alert using the original published briefing.
+    ledger_url = (f"{GITHUB_API}/repos/{owner_repo}/contents/data/deliveries/"
+                  f"{today}.json?ref=main")
+    try:
+        record = api_json(ledger_url, token)
+        encoded = record.get("content")
+        if isinstance(encoded, str) and encoded:
+            state = json.loads(base64.b64decode(encoded).decode("utf-8"))
+            if state.get("date") == today:
+                statuses = [entry.get("status") for entry in state.get("messages", [])
+                            if isinstance(entry, dict)]
+                if len(statuses) == 3 and any(item != "pending" for item in statuses):
+                    print("An earlier delivery attempt exists; avoiding regenerated content. "
+                          "The health checker will safely resume missing messages or alert.")
+                    return True
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+        print(f"No reliable partial delivery record ({type(exc).__name__}); "
+              "ledger will still prevent untracked sending.")
     return False
 
 
