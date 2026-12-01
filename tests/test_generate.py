@@ -200,6 +200,7 @@ class GenerateTests(unittest.TestCase):
     @patch('generate.get_openalex_paper', side_effect=requests.HTTPError('429'))
     @patch('generate.get_arxiv_paper', return_value=None)
     def test_real_paper_catalog_when_openalex_is_rate_limited(self, arxiv, openalex, head, summary):
+        head.return_value.status_code = 200
         result=generate.get_research_paper()
         self.assertTrue(result['url'].startswith('https://arxiv.org/abs/'))
         self.assertEqual(result['metadata_source'], 'arXiv verified fallback catalog')
