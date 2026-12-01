@@ -1,4 +1,4 @@
-name: Publish Bangla daily briefing
+name: Recover December 1 Bengali briefing
 on:
   push:
     branches: [main]
@@ -32,7 +32,9 @@ jobs:
           import json
           x=json.load(open('site/content.json',encoding='utf-8'))
           assert len(x['facts'])==2 and x['research_paper']['title'] and x['business_idea']['title']
-          assert x['business_idea']['startup_cost_bdt_min']>0
+          assert x['business_idea']['startup_cost_myr_min']>0
+          assert len(x['learning']['cybersecurity_words'])==2
+          assert x['research_paper']['summary']['problem_bn']
           print('Generated actual business, computing research paper, and 2 facts')
           PY
       - uses: actions/upload-pages-artifact@v3
@@ -61,6 +63,8 @@ jobs:
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -77,20 +81,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py
-  detect-backend-credentials:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check Cloudflare credential availability (boolean only)
+      - name: Remember today's successfully delivered topics
+        continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo 'Cloudflare deploy credentials: AVAILABLE'
-          else
-            echo 'Cloudflare deploy credentials: MISSING'
-          fi
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python archive_history.py
 
-# One-time user-requested live-format resend: 2026-11-26 (Bangladesh)
-
-# একবার নতুন বাংলা সংস্করণ প্রকাশ করা হবে।
+# ১ ডিসেম্বর সকালের দুবার ব্যর্থতার পরে আজকের বার্তা পাঠানোর এককালীন পুনরুদ্ধার।
