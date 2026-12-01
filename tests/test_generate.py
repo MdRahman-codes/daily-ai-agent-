@@ -68,14 +68,16 @@ class GenerateTests(unittest.TestCase):
         research.return_value = {
             "title": "Example paper", "abstract": "Example abstract", "url": "https://arxiv.org/abs/1234.5678",
             "authors": ["Author"], "published": "2026-10-01", "metadata_source": "arXiv API",
-            "summary": {"title_bn": "গবেষণার উদাহরণ", "overview": "নিরাপদ গবেষণার ব্যাখ্যা", "key_findings": ["প্রথম বিষয়", "দ্বিতীয় বিষয়"], "field": "কম্পিউটার বিজ্ঞান", "reading_level": "মধ্যম", "limitations": "সীমাবদ্ধতার কথা উল্লেখ নেই", "practical_relevance": "বাস্তবে প্রয়োগের সুযোগ আছে"}
+            "summary": {"title_bn": "গবেষণার উদাহরণ", "overview": "নিরাপদ গবেষণার ব্যাখ্যা", "key_findings": ["প্রথম বিষয়", "দ্বিতীয় বিষয়", "তৃতীয় বিষয়", "চতুর্থ বিষয়"], "field": "কম্পিউটার বিজ্ঞান", "reading_level": "মধ্যম", "limitations": "সীমাবদ্ধতার কথা উল্লেখ নেই", "practical_relevance": "বাস্তবে প্রয়োগের সুযোগ আছে", "problem_bn": "নিরাপত্তার সমস্যা",
+                       "method_bn": "গবেষণার পদ্ধতি", "example_bn": "কাল্পনিক উদাহরণ", "student_takeaway_bn": "শিক্ষার্থী যা শিখবে"}
         }
         generated = {
             "business_idea": {
                 "title": "দোকানের ধারণা", "category": "খুচরা ব্যবসা", "overview": "ব্যবসার বিবরণ", "problem": "ব্যবসার সমস্যা", "target_customer": "স্থানীয় ক্রেতা",
                 "revenue_model": "পণ্য বিক্রি", "first_step": "চাহিদা যাচাই", "risks": "প্রতিযোগিতা", "confidence_note": "লাভের নিশ্চয়তা নেই",
+                "legal_approval_steps_bn": "অনুমতির আগে ব্যবসা নয়",
                 "demand_reason": "নিত্যপ্রয়োজন", "validation_plan": "ছোট পরিসরে পরীক্ষা",
-                "startup_cost_breakdown": [{"item": "সরঞ্জাম", "estimated_bdt": 10000}, {"item": "ভাড়া", "estimated_bdt": 5000}, {"item": "পণ্য", "estimated_bdt": 20000}]
+                "startup_cost_breakdown": [{"item": "সরঞ্জাম", "estimated_myr": 1000}, {"item": "ভাড়া", "estimated_myr": 500}, {"item": "পণ্য", "estimated_myr": 2000}]
             },
             "facts": [
                 {"claim": "প্রথম তথ্য", "explanation": "প্রথম ব্যাখ্যা।", "source_url": "", "source_verified": False},
@@ -96,9 +98,12 @@ class GenerateTests(unittest.TestCase):
             from datetime import datetime, timezone, timedelta
             today = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=6)))
             self.assertEqual(payload['date_bn'], generate.bangla_date(today))
-            self.assertEqual(payload['business_idea']['startup_cost_bdt_min'], 35000)
-            self.assertEqual(payload['business_idea']['startup_cost_bdt_max'], 42000)
+            self.assertEqual(payload['business_idea']['startup_cost_myr_min'], 3500)
+            self.assertEqual(payload['business_idea']['startup_cost_myr_max'], 4200)
             self.assertEqual(payload['research_paper']['metadata_source'], 'arXiv API')
+            self.assertEqual(len(payload['learning']['cybersecurity_words']), 2)
+            self.assertTrue(payload['learning']['sentence_structure']['pattern_en'])
+            self.assertTrue(payload['learning']['phrase']['meaning_bn'])
             self.assertTrue((Path(tmp) / 'index.html').is_file())
             self.assertFalse((Path(tmp) / 'config.js').exists())
         self.assertEqual(gemini_call.call_count, 2)
@@ -144,50 +149,60 @@ class GenerateTests(unittest.TestCase):
 
     def test_roi_is_derived_from_revenue_and_expenses(self):
         idea = {"startup_cost_breakdown": [
-            {"item": "Stock", "estimated_bdt": 30000},
-            {"item": "Equipment", "estimated_bdt": 20000},
-            {"item": "Rent", "estimated_bdt": 10000},
-        ], "illustrative_monthly_revenue_bdt": 40000,
-           "illustrative_monthly_expenses_bdt": 34000,
+            {"item": "Stock", "estimated_myr": 300},
+            {"item": "Equipment", "estimated_myr": 200},
+            {"item": "Rent", "estimated_myr": 100},
+        ], "illustrative_monthly_revenue_myr": 400,
+           "illustrative_monthly_expenses_myr": 340,
            "illustrative_monthly_roi_percent": 95.0}
         generate.calculate_startup_costs(idea)
-        self.assertEqual(idea["illustrative_monthly_net_profit_bdt"], 6000)
+        self.assertEqual(idea["illustrative_monthly_net_profit_myr"], 60)
         self.assertEqual(idea["illustrative_monthly_roi_percent"], 10.0)
         self.assertIsNone(idea["success_probability"])
 
     def test_roi_allows_negative_returns(self):
         idea = {"startup_cost_breakdown": [
-            {"item": "Stock", "estimated_bdt": 30000},
-            {"item": "Tools", "estimated_bdt": 10000},
-            {"item": "Rent", "estimated_bdt": 10000},
-        ], "illustrative_monthly_revenue_bdt": 25000,
-           "illustrative_monthly_expenses_bdt": 30000}
+            {"item": "Stock", "estimated_myr": 300},
+            {"item": "Tools", "estimated_myr": 100},
+            {"item": "Rent", "estimated_myr": 100},
+        ], "illustrative_monthly_revenue_myr": 250,
+           "illustrative_monthly_expenses_myr": 300}
         generate.calculate_startup_costs(idea)
         self.assertEqual(idea["illustrative_monthly_roi_percent"], -10.0)
 
     def test_budget_is_computed_not_model_claimed(self):
         idea = {"startup_cost_breakdown": [
-            {"item": "Equipment", "estimated_bdt": 20000},
-            {"item": "Stock", "estimated_bdt": 10000},
-            {"item": "Rent", "estimated_bdt": 5000}
+            {"item": "Equipment", "estimated_myr": 2000},
+            {"item": "Stock", "estimated_myr": 1000},
+            {"item": "Rent", "estimated_myr": 500}
         ], "success_probability": "95%"}
         generate.calculate_startup_costs(idea)
-        self.assertEqual(idea["startup_cost_bdt_min"], 35000)
-        self.assertEqual(idea["startup_cost_bdt_max"], 42000)
+        self.assertEqual(idea["startup_cost_myr_min"], 3500)
+        self.assertEqual(idea["startup_cost_myr_max"], 4200)
         self.assertIsNone(idea["success_probability"])
 
     def test_budget_rejects_bad_types(self):
         with self.assertRaisesRegex(RuntimeError, "integer"):
             generate.calculate_startup_costs({"startup_cost_breakdown": [
-                {"item": "A", "estimated_bdt": "2000"},
-                {"item": "B", "estimated_bdt": 5000},
-                {"item": "C", "estimated_bdt": 1000}
+                {"item": "A", "estimated_myr": "2000"},
+                {"item": "B", "estimated_myr": 500},
+                {"item": "C", "estimated_myr": 100}
             ]})
 
     def test_business_sectors_include_offline_options(self):
-        self.assertIn("neighborhood grocery or essential retail", generate.BUSINESS_SECTORS)
-        self.assertIn("technology services or online businesses", generate.BUSINESS_SECTORS)
+        self.assertTrue(any("student" in x for x in generate.BUSINESS_SECTORS))
+        self.assertTrue(any("cybersecurity" in x for x in generate.BUSINESS_SECTORS))
         self.assertGreater(len(generate.BUSINESS_SECTORS), 10)
+
+    def test_cybersecurity_paper_filter(self):
+        self.assertTrue(generate.is_cybersecurity_paper("Detecting malware in computers"))
+        self.assertFalse(generate.is_cybersecurity_paper("Agricultural crop yields"))
+        self.assertFalse(generate.is_cybersecurity_paper("Deep learning for bird images"))
+
+    def test_fact_repetition_detection(self):
+        history = {"facts": ["প্রথম তথ্য"]}
+        self.assertTrue(generate.has_fact_repeat([{"claim": "প্রথম তথ্য"}, {"claim": "অন্য তথ্য"}], history))
+        self.assertFalse(generate.has_fact_repeat([{"claim": "একটি তথ্য"}, {"claim": "অন্য তথ্য"}], history))
 
     def test_model_chain_removes_duplicates(self):
         with (
