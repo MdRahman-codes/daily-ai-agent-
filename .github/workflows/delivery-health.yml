@@ -25,6 +25,8 @@ concurrency:
 
 jobs:
   audit:
+    # Never send a live late alert simply because a release added this workflow.
+    if: ${{ github.event_name != 'push' || github.event.head_commit.message == 'Run daily delivery health audit' || github.event.head_commit.message == 'Delivery health dry-run test' }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -36,6 +38,24 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Verify the configured Telegram bot without sending messages (smoke test)
+        if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Delivery health dry-run test' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          token=os.environ.get('TELEGRAM_BOT_TOKEN','').strip()
+          if not token: raise RuntimeError('Telegram bot secret is absent')
+          try:
+              r=requests.get('https://api.telegram.org/bot'+token+'/getMe',timeout=(7,18))
+              print('Telegram bot credential check HTTP:',r.status_code)
+              if not r.ok or r.json().get('ok') is not True:
+                  raise RuntimeError('Telegram bot authentication failed')
+              print('Telegram bot is accessible without sending any SMS.')
+          except requests.RequestException:
+              raise RuntimeError('Telegram bot identity check failed; token hidden') from None
+          PY
       - name: Verify all three delivery slots and safely retry missing ones
         env:
           GITHUB_TOKEN: ${{ github.token }}

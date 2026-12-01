@@ -143,8 +143,8 @@ def main() -> None:
     url = os.environ.get(
         "BRIEFING_URL", "https://mdrahman-codes.github.io/daily-ai-agent-/content.json"
     )
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not dry_run and (not token or not chat_id):
         raise LedgerError("Telegram health-check credentials missing")
     outcome = check_once(
