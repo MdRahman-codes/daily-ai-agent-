@@ -93,7 +93,9 @@ class GenerateTests(unittest.TestCase):
             self.assertEqual(len(payload['facts']), 2)
             self.assertEqual(payload['business_idea']['title'], 'দোকানের ধারণা')
             self.assertEqual(payload['research_paper']['summary']['title_bn'], 'গবেষণার উদাহরণ')
-            self.assertIn('নভেম্বর', payload['date_bn'])
+            from datetime import datetime, timezone, timedelta
+            today = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=6)))
+            self.assertEqual(payload['date_bn'], generate.bangla_date(today))
             self.assertEqual(payload['business_idea']['startup_cost_bdt_min'], 35000)
             self.assertEqual(payload['business_idea']['startup_cost_bdt_max'], 42000)
             self.assertEqual(payload['research_paper']['metadata_source'], 'arXiv API')
