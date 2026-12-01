@@ -15,6 +15,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from curriculum import daily_lesson
+
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -53,10 +55,14 @@ def validate_bangla_briefing(business: dict, paper: dict, facts: list[dict]) -> 
     for i, item in enumerate(business.get("startup_cost_breakdown", [])):
         require_bangla_text(item.get("item"), f"budget[{i}]")
     summary = paper.get("summary") or {}
-    for field in ("title_bn", "overview", "limitations", "practical_relevance",
-                  "field", "reading_level"):
+    for field in ("title_bn", "overview", "problem_bn", "method_bn",
+                  "example_bn", "student_takeaway_bn", "limitations",
+                  "practical_relevance", "field", "reading_level"):
         require_bangla_text(summary.get(field), f"paper.{field}")
-    for i, finding in enumerate(summary.get("key_findings") or []):
+    findings = summary.get("key_findings") or []
+    if not isinstance(findings, list) or len(findings) < 3:
+        raise RuntimeError("Cybersecurity paper requires at least three clear learning points")
+    for i, finding in enumerate(findings):
         require_bangla_text(finding, f"finding[{i}]")
     for i, fact in enumerate(facts):
         for field in ("claim", "explanation"):
@@ -293,13 +299,8 @@ def reconstruct_abstract(inverted_index: object) -> str:
 
 def get_arxiv_paper() -> dict | None:
     # Every arXiv result must be categorized under computer science (cs.*).
-    queries = [
-        "cat:cs.CR OR cat:cs.NI",
-        "cat:cs.SE OR cat:cs.PL",
-        "cat:cs.AI OR cat:cs.LG",
-        "cat:cs.DC OR cat:cs.DB",
-    ]
-    query = random.choice(queries)
+    # cs.CR focuses on computer/information security and cryptography.
+    query = "cat:cs.CR"
     url = "https://export.arxiv.org/api/query"
     for attempt in range(2):
         try:
@@ -307,7 +308,7 @@ def get_arxiv_paper() -> dict | None:
                 url,
                 params={
                     "search_query": query,
-                    "start": 0,
+                    "start": (datetime.now(timezone.utc).date().toordinal() % 8) * 10,
                     "max_results": 10,
                     "sortBy": "submittedDate",
                     "sortOrder": "descending",
@@ -328,7 +329,7 @@ def get_arxiv_paper() -> dict | None:
                 abstract = " ".join(entry.findtext("a:summary", default="", namespaces=ns).split())
                 paper_url = entry.findtext("a:id", default="", namespaces=ns).strip()
                 categories = {c.attrib.get("term", "") for c in entry.findall("a:category", ns)}
-                if not any(category.startswith("cs.") for category in categories):
+                if "cs.CR" not in categories or not is_cybersecurity_paper(title, abstract):
                     continue
                 if not title or not abstract or not paper_url.startswith(("https://arxiv.org/abs/", "http://arxiv.org/abs/")):
                     continue
@@ -362,22 +363,63 @@ COMPUTING_TERMS = (
 )
 
 
-BUSINESS_SECTORS = (
-    "neighborhood grocery or essential retail",
-    "food preparation, catering or takeaway",
-    "agriculture, farming inputs or produce trading",
-    "home cleaning, laundry or repair services",
-    "physical wholesale and distribution",
-    "education, tutoring or skills training",
-    "vehicle or bicycle repair and maintenance",
-    "small-scale manufacturing or packaging",
-    "local logistics, parcel collection or delivery",
-    "hospitality, travel services or accommodation",
-    "personal care or tailoring services",
-    "recycling, waste management or resale",
-    "home improvement, hardware or construction supplies",
-    "technology services or online businesses",
+CYBERSECURITY_TERMS = (
+    "security", "cybersecurity", "cryptograph", "encryption", "privacy",
+    "malware", "ransomware", "phishing", "authentication", "authorization",
+    "access control", "vulnerability", "exploit", "intrusion", "attack",
+    "forensic", "threat", "secure", "zero trust", "network defense",
+    "digital identity", "password", "firewall", "botnet", "security protocol",
+    "adversarial", "penetration testing", "data breach", "detection",
+    "trustworthy system", "information assurance", "side-channel",
 )
+
+
+def is_cybersecurity_paper(title: str, abstract: str = "") -> bool:
+    combined = " ".join((str(title) + " " + str(abstract)).lower().split())
+    return any(term in combined for term in CYBERSECURITY_TERMS)
+
+
+BUSINESS_SECTORS = (
+    "low-cost campus printing and course-material service; planning only until lawful permission",
+    "small student-oriented tutoring or skill coaching; planning only until lawful permission",
+    "student convenience stationery or study kit concept; planning only until lawful permission",
+    "second-hand book and study material marketplace concept; planning only until lawful permission",
+    "basic device maintenance service concept; planning only until lawful permission",
+    "affordable translation and language support concept; planning only until lawful permission",
+    "low-capital digital design and presentation service; planning only until lawful permission",
+    "student event support and photography concept; planning only until lawful permission",
+    "small healthy snack or food pre-order concept; planning only until lawful permission",
+    "digital products and study templates concept; planning only until lawful permission",
+    "campus bicycle maintenance concept; planning only until lawful permission",
+    "student-focused delivery coordination concept; planning only until lawful permission",
+    "low-cost cybersecurity awareness workshop concept; planning only until lawful permission",
+    "reusable goods and thrift resale concept; planning only until lawful permission",
+    "university-approved entrepreneurship competition idea with no commercial activity",
+    "small eco-friendly campus essentials concept; planning only until lawful permission",
+    "local accommodation information service concept; planning only until lawful permission",
+)
+
+
+def load_history() -> dict:
+    """Read the committed history of previously delivered briefings."""
+    path = ROOT / "data" / "history.json"
+    try:
+        history = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(history, dict):
+            return {key: list(history.get(key, []))[-100:] for key in
+                    ("facts", "papers", "businesses") if isinstance(history.get(key, []), list)}
+    except (OSError, ValueError, TypeError):
+        pass
+    return {"facts": [], "papers": [], "businesses": []}
+
+
+def has_fact_repeat(facts: list[dict], history: dict) -> bool:
+    known = {re.sub(r"\W+", "", text.casefold(), flags=re.UNICODE)
+             for text in history.get("facts", []) if isinstance(text, str)}
+    recent = [re.sub(r"\W+", "", str(f.get("claim", "")).casefold(), flags=re.UNICODE)
+              for f in facts]
+    return any(item and item in known for item in recent) or len(set(recent)) != len(recent)
+
 
 
 def is_computing_title(title: str) -> bool:
@@ -430,9 +472,9 @@ def calculate_startup_costs(idea: dict) -> None:
 
 def get_openalex_paper() -> dict | None:
     queries = [
-        "cybersecurity computer security",
-        "web development software engineering",
-        "machine learning artificial intelligence",
+        "cybersecurity network defense",
+        "cryptography authentication privacy",
+        "malware phishing digital forensics",
     ]
     response = requests.get(
         "https://api.openalex.org/works",
@@ -449,7 +491,7 @@ def get_openalex_paper() -> dict | None:
     for item in response.json().get("results", []):
         title = (item.get("title") or "").strip()
         abstract = reconstruct_abstract(item.get("abstract_inverted_index"))
-        if not title or not abstract or not is_computing_title(title):
+        if not title or not abstract or not is_cybersecurity_paper(title, abstract):
             continue
         location = item.get("primary_location") or {}
         paper_url = location.get("landing_page_url") or item.get("doi") or ""
@@ -524,8 +566,8 @@ def get_research_paper() -> dict:
     if paper is None:
         raise RuntimeError("No paper with a usable title, abstract and source link was found. Try again later.")
 
-    if paper.get("metadata_source") == "OpenAlex API" and not is_computing_title(paper.get("title", "")):
-        raise RuntimeError("OpenAlex returned an off-topic paper; refusing to publish.")
+    if not is_cybersecurity_paper(paper.get("title", ""), paper.get("abstract", "")):
+        raise RuntimeError("The retrieved paper is not clearly related to cybersecurity.")
     paper["source_reachable"] = False
     try:
         paper["url"] = clean_https_url(paper["url"])
