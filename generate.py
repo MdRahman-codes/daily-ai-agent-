@@ -336,6 +336,8 @@ def get_arxiv_paper() -> dict | None:
                 authors = [a.findtext("a:name", default="", namespaces=ns) for a in entry.findall("a:author", ns)]
                 published = entry.findtext("a:published", default="", namespaces=ns)[:10]
                 paper_url = paper_url.replace("http://", "https://", 1)
+                if paper_url in load_history().get("papers", []):
+                    continue
                 return {
                     "title": title,
                     "abstract": abstract,
@@ -506,6 +508,8 @@ def get_openalex_paper() -> dict | None:
         if paper_url.startswith("http://"):
             paper_url = paper_url.replace("http://", "https://", 1)
         if not paper_url.startswith("https://"):
+            continue
+        if paper_url in load_history().get("papers", []):
             continue
         authors = []
         for authorship in item.get("authorships", [])[:6]:
