@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 import requests
 
 from curriculum import daily_lesson
+from research_fallback import choose_paper
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
@@ -585,13 +586,16 @@ def get_research_paper() -> dict:
         print("Trying OpenAlex as a research-paper fallback.")
         try:
             paper = get_openalex_paper()
-        except Exception as exc:
-            raise RuntimeError(
-                "Neither arXiv nor OpenAlex returned a usable paper. "
-                f"Fallback error: {type(exc).__name__}. No paper will be fabricated."
-            ) from exc
+        except requests.HTTPError as exc:
+            code = exc.response.status_code if exc.response is not None else "unknown"
+            print(f"OpenAlex HTTP {code}; using locally curated real arXiv sources.")
+        except (requests.RequestException, ValueError, TypeError) as exc:
+            print(f"OpenAlex request unavailable ({type(exc).__name__}); trying a verified catalog.")
     if paper is None:
-        raise RuntimeError("No paper with a usable title, abstract and source link was found. Try again later.")
+        paper = choose_paper(load_history())
+        print("Selected a real cybersecurity paper from the verified arXiv fallback catalog.")
+    if not paper:
+        raise RuntimeError("No cybersecurity paper could be sourced without fabrication.")
 
     if not is_cybersecurity_paper(paper.get("title", ""), paper.get("abstract", "")):
         raise RuntimeError("The retrieved paper is not clearly related to cybersecurity.")

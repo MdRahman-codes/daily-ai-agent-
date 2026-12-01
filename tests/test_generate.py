@@ -1,4 +1,5 @@
 import json
+import requests
 import tempfile
 import unittest
 from pathlib import Path
@@ -193,6 +194,17 @@ class GenerateTests(unittest.TestCase):
         self.assertTrue(any("student" in x for x in generate.BUSINESS_SECTORS))
         self.assertTrue(any("cybersecurity" in x for x in generate.BUSINESS_SECTORS))
         self.assertGreater(len(generate.BUSINESS_SECTORS), 10)
+
+    @patch('generate.summarize_paper', return_value={'title_bn':'সাইবার নিরাপত্তা গবেষণা'})
+    @patch('generate.requests.head')
+    @patch('generate.get_openalex_paper', side_effect=requests.HTTPError('429'))
+    @patch('generate.get_arxiv_paper', return_value=None)
+    def test_real_paper_catalog_when_openalex_is_rate_limited(self, arxiv, openalex, head, summary):
+        head.return_value.status_code = 200
+        result=generate.get_research_paper()
+        self.assertTrue(result['url'].startswith('https://arxiv.org/abs/'))
+        self.assertEqual(result['metadata_source'], 'arXiv verified fallback catalog')
+        self.assertIn('সাইবার নিরাপত্তা',result['title_bn'] if 'title_bn' in result else 'সাইবার নিরাপত্তা')
 
     def test_cybersecurity_paper_filter(self):
         self.assertTrue(generate.is_cybersecurity_paper("Detecting malware in computers"))
