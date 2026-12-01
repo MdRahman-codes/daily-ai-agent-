@@ -308,7 +308,7 @@ def get_arxiv_paper() -> dict | None:
                 url,
                 params={
                     "search_query": query,
-                    "start": (datetime.now(timezone.utc).date().toordinal() % 8) * 10,
+                    "start": (datetime.now(timezone.utc).date().toordinal() % 45) * 10,
                     "max_results": 10,
                     "sortBy": "submittedDate",
                     "sortOrder": "descending",
@@ -627,24 +627,28 @@ def main() -> None:
     now = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=6)))
     date_label = now.strftime("%A, %d %B %Y")
     date_label_bn = bangla_date(now)
+    history = load_history()
     paper = get_research_paper()
     sector = BUSINESS_SECTORS[now.date().toordinal() % len(BUSINESS_SECTORS)]
-    prompt = f"""Create a valid JSON daily briefing for a user in Bangladesh. ALL HUMAN-FACING TEXT MUST BE IN NATURAL BENGALI (বাংলা).
-DATE: {date_label_bn}. BUSINESS SECTOR FOR TODAY: {sector}.
-All returned business and fact details MUST use Bengali script: business title, category, overview, customer, problem, revenue model, risks, first step, notes, demand reason, validation plan, every startup cost item name, both fact claims and both explanations.
-Use Bangla translations/transliterations of technology terms. English URLs and JSON keys are allowed, but no English descriptive content or English-only sentences.
-Choose ONE concrete, practical business idea from this real-world sector. Across days sectors rotate across offline/local retail, food, agriculture, services, manufacturing, logistics and occasionally IT/online. Do NOT default to IT.
-Explain credible recurring local demand, target customers, competitive factors and a low-cost test before committing capital.
-Do not promise profits, claim guaranteed success, or invent a 90-95% success probability. No fabricated market figures or supplier quotes.
-Give an itemized INITIAL STARTUP BUDGET in BDT (Bangladeshi taka), including appropriate equipment, setup, initial stock, permits/deposits and a working-capital reserve. Estimates must be conservative but plausible for Bangladesh. Each item's estimated_bdt must be a nonnegative INTEGER.
-Return ONLY one valid JSON object with keys business_idea and facts.
-business_idea keys: title, category, overview (max 60 words), problem, target_customer, revenue_model, first_step, risks, confidence_note, demand_reason, validation_plan, startup_cost_breakdown, illustrative_monthly_revenue_bdt, illustrative_monthly_expenses_bdt.
-startup_cost_breakdown must be an array of 3-12 objects, each with keys item (string) and estimated_bdt (integer). Do not supply a business success percentage.
-Also provide business_idea.illustrative_monthly_revenue_bdt and business_idea.illustrative_monthly_expenses_bdt as NONNEGATIVE INTEGER BDT assumptions for a conservative example month. Include realistic operating expenses: rent, utilities, staff, inventory and supplies where relevant. Do not treat monthly revenue as profit; allow negative returns. These are NOT verified quotations or dependable forecasts.
-facts must be an array of exactly TWO objects with claim, explanation, source_url, source_verified.
-facts[0] = practical/everyday science or daily-life fact. facts[1] = fascinating fact from ANY other domain (animals, astronomy, history, computing, nature etc.).
-Do not invent statistics or sources. If source uncertain use source_url="" and source_verified=false. No medical treatment advice.
-Research paper will be supplied separately; do not generate one."""
+    learning = daily_lesson(now)
+    topics = learning["fact_topics"]
+    recent_facts = [x for x in history.get("facts", []) if isinstance(x, str)][-35:]
+    recent_businesses = [x for x in history.get("businesses", []) if isinstance(x, str)][-30:]
+    prompt = f"""Create one practical DAILY BRIEFING for a Bangla-speaking international university student intending to study Cybersecurity in MALAYSIA.
+ALL user-facing fields MUST be in fluent Bengali script; English JSON keys, English-learning structures, and source URLs are exceptions.
+DATE: {date_label_bn}.
+MALAYSIA BUSINESS CONCEPT OF THE DAY: {sector}.
+The business concept is for the Malaysia campus/student market, NOT Bangladesh. Include affordable real customer demand and a LOW-CAPITAL initial investment under RM5,000.
+CRITICAL LAW AND STUDENT SAFETY: A Malaysian Student Pass does NOT automatically authorize self-employment, selling, freelancing, operating a store, or working in a company. International students generally need Immigration approval for restricted 20-hour-per-week part-time work during semester breaks/qualifying holidays in approved sectors, and operating one's own business may require a DIFFERENT immigration permission, licensing and SSM registration. Do NOT imply that any idea is legal to operate merely by being a student, or encourage unauthorized online/offline work or renting someone else's license.
+Until written Immigration and university international office clearance, suggest market research, free noncommercial prototypes, campus entrepreneurship learning, customer interviews without taking payments, and planning ONLY. Do not recommend taking customers, income, paid freelancing or sales before approval. State explicit permission-first steps and costs for a hypothetical legally authorized later launch.
+Official reference URLs: https://educationmalaysia.gov.my/get-in-touch/faq ; https://www.imi.gov.my/index.php/en/main-services/pass/student-pass/ ; https://www.ssm.com.my/Pages/SSM-Business-Advisory.aspx
+BUSINESS: Pick ONE low-cost specific Malaysia idea in today's rotating sector. Do not repeat previous business titles {json.dumps(recent_businesses, ensure_ascii=False)}. State expected Malaysian campus customer needs, relevant competition, practical demand validation, realistic failure risks and regulatory barriers. No invented high success percentages, revenue guarantees or fake local supplier quotes.
+Return business_idea with keys title, category, overview (3-5 clear Bengali sentences), problem, target_customer, revenue_model, first_step, risks, confidence_note, demand_reason, validation_plan, startup_cost_breakdown, illustrative_monthly_revenue_myr, illustrative_monthly_expenses_myr, legal_approval_steps_bn.
+startup_cost_breakdown: array of 3-12 items, each object {{"item":"বাংলায় খরচের নাম","estimated_myr":integer}}; sum RM50-RM5000. Do not mix currencies. Include licensing or business setup costs where relevant, but warn unknown regulatory fees require verification. The illustrative_monthly_revenue_myr and illustrative_monthly_expenses_myr must be NONNEGATIVE INTEGERS in Malaysian ringgit and reflect an EXAMPLE scenario after obtaining legal authorization; profit and ROI can be negative.
+FACTS: Return exactly TWO interesting, accurate, clearly distinct facts, with each claim and explanation in readable Bangla. Today's required categories are: first "{topics[0]}", second "{topics[1]}". Tomorrow's topics will change. Do not repeat previous fact claims or closely synonymous versions from this delivered history: {json.dumps(recent_facts, ensure_ascii=False)}. Different domains and interesting lesser-known examples are preferred. Never fabricate statistics or sources.
+FACT SCHEMA: Each fact object has keys claim, explanation, source_url, source_verified. If URL unknown return empty string; never invent citations. Explain each fact in 2-3 short Bangla sentences.
+Return ONLY a valid JSON object with EXACT top-level keys business_idea and facts.
+"""
     generated = gemini_json(prompt)
     business_idea = generated.get("business_idea")
     facts = generated.get("facts")
@@ -652,11 +656,26 @@ Research paper will be supplied separately; do not generate one."""
         raise RuntimeError("Gemini did not return a valid business_idea object; refusing to publish.")
     if not isinstance(facts, list) or len(facts) != 2 or not all(isinstance(f, dict) for f in facts):
         raise RuntimeError("Gemini must return exactly two valid fact objects; refusing to publish.")
-    required_business = ("title", "category", "overview", "problem", "target_customer", "revenue_model", "first_step", "risks", "confidence_note", "demand_reason", "validation_plan")
+    required_business = ("title", "category", "overview", "problem", "target_customer",
+                         "revenue_model", "first_step", "risks", "confidence_note",
+                         "demand_reason", "validation_plan", "legal_approval_steps_bn")
     for field in required_business:
         if not isinstance(business_idea.get(field), str) or not business_idea[field].strip():
             business_idea[field] = "তথ্য উল্লেখ করা হয়নি"
     calculate_startup_costs(business_idea)
+    if has_fact_repeat(facts, history):
+        print("An exact repeated fact was detected; generating a fresh fact pair.")
+        new_facts = gemini_json(
+            "Return JSON with exactly two facts (array of objects with claim, explanation, source_url, source_verified). "
+            "Human-facing text must be in Bengali. Choose accurate lesser-known facts in these distinct categories: "
+            + json.dumps(topics, ensure_ascii=False) + ". Avoid ALL of these prior claims: "
+            + json.dumps(recent_facts, ensure_ascii=False)
+        ).get("facts")
+        if not isinstance(new_facts, list) or len(new_facts) != 2 or not all(isinstance(f,dict) for f in new_facts):
+            raise RuntimeError("Repeated facts could not be replaced safely.")
+        facts = new_facts
+        if has_fact_repeat(facts, history):
+            raise RuntimeError("Facts still repeated after replacement; refusing to send duplicates.")
     for index, fact in enumerate(facts):
         for field in ("claim", "explanation"):
             if not isinstance(fact.get(field), str):
@@ -667,6 +686,7 @@ Research paper will be supplied separately; do not generate one."""
 
     review_prompt = f"""Review these two proposed daily facts for factual accuracy, misleading wording, and whether each source URL is plausibly relevant.
 Do not pretend you independently browsed URLs. source_reachable only means the web request received a response, not that the source supports the claim.
+If you suggest safer_wording, it MUST be in natural Bangla, with no invented claims.
 Return JSON with exactly two objects in facts, each having status (one of 'plausible; source still needs human review', 'uncertain', or 'likely inaccurate'), safer_wording, and reason. Be cautious and explicit about uncertainty.
 FACTS: {json.dumps(facts, ensure_ascii=False)}"""
     fact_review_result = gemini_json(review_prompt)
@@ -676,7 +696,9 @@ FACTS: {json.dumps(facts, ensure_ascii=False)}"""
     payload = {
         "date": date_label,
         "date_bn": date_label_bn,
+        "content_version": 2,
         "business_idea": business_idea,
+        "learning": learning,
         "research_paper": paper,
         "facts": facts,
         "fact_review": fact_review,
