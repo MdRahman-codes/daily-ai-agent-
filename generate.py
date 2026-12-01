@@ -703,6 +703,7 @@ FACTS: {json.dumps(facts, ensure_ascii=False)}"""
 
     payload = {
         "date": date_label,
+        "date_key": now.date().isoformat(),
         "date_bn": date_label_bn,
         "content_version": 2,
         "business_idea": business_idea,

@@ -182,7 +182,7 @@ class GitHubLedger:
     def claim_health_alert(self, day: str) -> bool:
         state, sha = self.read(day)
         current = state.get("health_alert") or {}
-        if current.get("status") in ("sending", "sent", "uncertain"):
+        if current.get("status") in ("sending", "sent", "uncertain", "permanent_failure"):
             return False
         state = copy.deepcopy(state)
         state["health_alert"] = {"status": "sending", "updated_at": datetime.now(BDT).isoformat()}
