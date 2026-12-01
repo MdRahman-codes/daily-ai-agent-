@@ -1,4 +1,6 @@
 import unittest
+import base64
+import json
 from datetime import datetime, timezone, timedelta
 from unittest.mock import patch
 import check_today
@@ -72,6 +74,7 @@ class MorningDeliveryTests(unittest.TestCase):
         with patch("check_today.api_json", side_effect=[
             {"workflow_runs": [record(1)]},
             {"jobs": [{"name": "notify", "conclusion": "skipped"}]},
+            {"content": ""},
         ]):
             self.assertFalse(check_today.should_skip(
                 "push", "owner/repo", "token", "2", now=MORNING))
@@ -81,6 +84,27 @@ class MorningDeliveryTests(unittest.TestCase):
             self.assertFalse(check_today.should_skip(
                 "workflow_dispatch", "owner/repo", "token", "2", now=LATE))
         api.assert_not_called()
+
+    def test_partial_message_ledger_blocks_fresh_content(self):
+        data = {"date": "2026-11-27", "messages": [
+            {"status": "sent"}, {"status": "retryable"}, {"status": "pending"}
+        ]}
+        encoded = base64.b64encode(json.dumps(data).encode()).decode()
+        with patch("check_today.api_json", side_effect=[
+            {"workflow_runs": []}, {"content": encoded}
+        ]):
+            self.assertTrue(check_today.should_skip(
+                "push", "owner/repo", "token", "9", now=MORNING))
+
+    def test_all_pending_ledger_does_not_block_initial_generation(self):
+        data = {"date": "2026-11-27",
+                "messages": [{"status": "pending"} for _ in range(3)]}
+        encoded = base64.b64encode(json.dumps(data).encode()).decode()
+        with patch("check_today.api_json", side_effect=[
+            {"workflow_runs": []}, {"content": encoded}
+        ]):
+            self.assertFalse(check_today.should_skip(
+                "schedule", "owner/repo", "token", "9", now=MORNING))
 
     def test_api_failure_prefers_attempt(self):
         with patch("check_today.api_json", side_effect=OSError("fail")):
@@ -97,7 +121,7 @@ class MorningDeliveryTests(unittest.TestCase):
         }) as api:
             self.assertFalse(check_today.should_skip(
                 "push", "owner/repo", "token", "2", now=MORNING))
-        self.assertEqual(api.call_count, 1)
+        self.assertEqual(api.call_count, 2)
 
 
 if __name__ == "__main__":
