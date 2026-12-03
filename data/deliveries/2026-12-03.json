@@ -7,10 +7,10 @@
   "messages": [
     {
       "attempts": 1,
-      "message_id": null,
+      "message_id": 164,
       "run_id": "47008681356",
-      "status": "sending",
-      "updated_at": "2026-12-03T07:08:19.722550+06:00"
+      "status": "sent",
+      "updated_at": "2026-12-03T07:08:21.586841+06:00"
     },
     {
       "attempts": 0,
