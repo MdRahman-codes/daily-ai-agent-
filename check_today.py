@@ -26,6 +26,15 @@ def in_delivery_window(now: datetime | None = None) -> bool:
     when = (now or datetime.now(BDT)).astimezone(BDT)
     return when.hour == 7 and 0 <= when.minute < 30
 
+def in_preparation_window(now: datetime | None = None) -> bool:
+    """Allow an early GitHub kickoff to prepare content after 06:50.
+
+    Actual sending remains gated by the notifier until 07:00 BDT.
+    This avoids dropping tasks that the scheduler starts a few minutes early.
+    """
+    when = (now or datetime.now(BDT)).astimezone(BDT)
+    return (when.hour == 6 and when.minute >= 50) or in_delivery_window(when)
+
 
 def api_json(url: str, token: str) -> dict:
     headers = {
@@ -54,9 +63,11 @@ def should_skip(event: str, repository: str, token: str, current_run_id: str,
         return False
     if event not in ("schedule", "push"):
         return True
-    if not in_delivery_window(now):
-        print("Outside 07:00–07:30 Bangladesh; no late or premature Telegram delivery.")
+    if not in_preparation_window(now):
+        print("Outside safe preparation window (06:50–07:30 Bangladesh); skipping.")
         return True
+    if not in_delivery_window(now):
+        print("Early kickoff accepted for preparation; Telegram sending waits until 07:00 Bangladesh.")
     if "/" not in repository:
         return False
 

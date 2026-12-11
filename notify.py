@@ -5,6 +5,7 @@ import html
 import json
 import os
 import time
+from datetime import datetime
 from pathlib import Path
 
 import requests
@@ -243,6 +244,30 @@ def deliver(briefing: dict, store: GitHubLedger, token: str,
     return newly_sent
 
 
+def enforce_automatic_morning_window(now: datetime | None = None,
+                                     sleep_fn=None) -> None:
+    """Only automated daily sends: 07:00–07:29:59 in Bangladesh.
+
+    External scheduler may invoke an automation at 06:57, despite a 07:02
+    schedule. Prepare the content early but wait before Telegram delivery.
+    Explicit recovery workflows omit DAILY_MORNING_ONLY.
+    """
+    from delivery_state import BDT
+    clock = (now or datetime.now(BDT)).astimezone(BDT)
+    if clock.hour == 7 and clock.minute < 30:
+        return
+    if clock.hour == 6 and clock.minute >= 50:
+        seconds = (clock.replace(hour=7, minute=0, second=0, microsecond=0) - clock).total_seconds()
+        print("Early briefing finished. Waiting for 07:00 Bangladesh before Telegram delivery.")
+        (sleep_fn or time.sleep)(seconds)
+        return
+    raise RuntimeError(
+        "Automatic Telegram delivery is outside the 07:00–07:30 Bangladesh window; "
+        "manual catch-up uses a separate recovery workflow."
+    )
+
+
+
 def main() -> None:
     token = required_env("TELEGRAM_BOT_TOKEN")
     chat_id = required_env("TELEGRAM_CHAT_ID")
@@ -251,6 +276,8 @@ def main() -> None:
         raise RuntimeError("Daily briefing content not found")
     briefing = json.loads(content.read_text(encoding="utf-8"))
     store = GitHubLedger.from_environment()  # mandatory: do not send without persistent state
+    if os.environ.get("DAILY_MORNING_ONLY", "").lower() == "true":
+        enforce_automatic_morning_window()
     deliver(briefing, store, token, chat_id, os.environ.get("GITHUB_RUN_ID", "manual"))
 
 
