@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-11",
+  "digest": null,
+  "health_alert": {
+    "status": "sending",
+    "updated_at": "2026-12-11T07:35:49.323777+06:00"
+  },
+  "messages": [
+    {
+      "attempts": 0,
+      "message_id": null,
+      "status": "pending"
+    },
+    {
+      "attempts": 0,
+      "message_id": null,
+      "status": "pending"
+    },
+    {
+      "attempts": 0,
+      "message_id": null,
+      "status": "pending"
+    }
+  ],
+  "version": 1
+}
