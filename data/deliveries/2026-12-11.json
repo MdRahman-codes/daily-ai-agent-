@@ -1,15 +1,17 @@
 {
   "date": "2026-12-11",
-  "digest": null,
+  "digest": "ac2fbca58725eb8b205feec92bd392280f80a09f1bb2926eda3432d665fe97c4",
   "health_alert": {
     "status": "sent",
     "updated_at": "2026-12-11T07:35:51.736565+06:00"
   },
   "messages": [
     {
-      "attempts": 0,
+      "attempts": 1,
       "message_id": null,
-      "status": "pending"
+      "run_id": "48720638981",
+      "status": "sending",
+      "updated_at": "2026-12-11T11:27:48.352748+06:00"
     },
     {
       "attempts": 0,
