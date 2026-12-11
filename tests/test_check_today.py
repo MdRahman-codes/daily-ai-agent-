@@ -28,6 +28,19 @@ class MorningDeliveryTests(unittest.TestCase):
             datetime(2026, 11, 27, 7, 29, 59, tzinfo=BDT)))
         self.assertFalse(check_today.in_delivery_window(LATE))
 
+    def test_early_kickoff_is_accepted_for_preparation(self):
+        early = datetime(2026, 12, 11, 6, 57, tzinfo=BDT)
+        with patch("check_today.api_json", return_value={"workflow_runs": []}):
+            self.assertFalse(check_today.should_skip(
+                "push", "owner/repo", "token", "2", now=early))
+
+    def test_before_preparation_window_is_rejected(self):
+        early = datetime(2026, 12, 11, 6, 49, tzinfo=BDT)
+        with patch("check_today.api_json") as api:
+            self.assertTrue(check_today.should_skip(
+                "push", "owner/repo", "token", "2", now=early))
+            api.assert_not_called()
+
     def test_nighttime_push_does_not_send_telegram(self):
         with patch("check_today.api_json") as api:
             self.assertTrue(check_today.should_skip("push", "owner/repo", "token",

@@ -29,6 +29,42 @@ class GenerateTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Bengali'):
             generate.validate_bangla_briefing({'title': 'Only English'}, {}, [])
 
+    def test_english_only_category_repairs_without_extra_ai_call(self):
+        business = {"category": "Digital learning products"}
+        with patch("generate.gemini_json") as ask:
+            generate.repair_human_facing_bangla(business, {"summary": {}}, [])
+        self.assertIn("মালয়েশিয়ার", business["category"])
+        ask.assert_not_called()
+
+    def test_other_english_only_fields_are_translated_before_validation(self):
+        business = {"category": "Technology services", "title": "Campus training",
+                    "startup_cost_breakdown": [{"item": "Equipment", "estimated_myr": 100}]}
+        paper = {"summary": {"title_bn": "Cybersecurity study",
+                             "key_findings": ["Phishing risk"]}}
+        facts = [{"claim": "Daily science", "explanation": "এটি সত্য বিষয়"}]
+        translated = {"translations": {
+            "business.title": "ক্যাম্পাস প্রশিক্ষণ",
+            "budget.0.item": "সরঞ্জাম",
+            "paper.title_bn": "সাইবার নিরাপত্তা গবেষণা",
+            "finding.0": "ফিশিংয়ের ঝুঁকি",
+            "fact.0.claim": "দৈনন্দিন বিজ্ঞান"
+        }}
+        with patch("generate.gemini_json", return_value=translated) as call:
+            generate.repair_human_facing_bangla(business, paper, facts)
+        call.assert_called_once()
+        self.assertEqual(business["title"], "ক্যাম্পাস প্রশিক্ষণ")
+        self.assertEqual(business["startup_cost_breakdown"][0]["item"], "সরঞ্জাম")
+        self.assertEqual(paper["summary"]["key_findings"][0], "ফিশিংয়ের ঝুঁকি")
+        self.assertEqual(facts[0]["claim"], "দৈনন্দিন বিজ্ঞান")
+        self.assertIn("মালয়েশিয়ার", business["category"])
+
+    def test_failed_translation_does_not_publish_fake_bengali(self):
+        business = {"category": "Online retail", "title": "No Bengali name"}
+        with patch("generate.gemini_json",
+                   return_value={"translations": {"business.title": "Still English"}}):
+            with self.assertRaisesRegex(RuntimeError, "Bengali"):
+                generate.repair_human_facing_bangla(business, {"summary": {}}, [])
+
     def test_json_from_fenced_json(self):
         self.assertEqual(generate.json_from('```json\n{"ok": true}\n```'), {"ok": True})
 

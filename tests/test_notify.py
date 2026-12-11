@@ -109,6 +109,30 @@ class NotifyTests(unittest.TestCase):
         with self.assertRaises(notify.AmbiguousSendFailure):
             notify.send_message('https://api.telegram.org/botFAKE/sendMessage','1','hello')
 
+    def test_early_message_waits_until_exactly_seven(self):
+        from datetime import datetime, timezone, timedelta
+        bdt = timezone(timedelta(hours=6))
+        sleep_seconds = []
+        notify.enforce_automatic_morning_window(
+            datetime(2026, 12, 11, 6, 57, 30, tzinfo=bdt),
+            sleep_fn=sleep_seconds.append)
+        self.assertEqual(sleep_seconds, [150.0])
+
+    def test_after_seven_before_seven_thirty_sends_immediately(self):
+        from datetime import datetime, timezone, timedelta
+        bdt = timezone(timedelta(hours=6))
+        with patch("notify.time.sleep") as sleeper:
+            notify.enforce_automatic_morning_window(
+                datetime(2026, 12, 11, 7, 12, tzinfo=bdt))
+            sleeper.assert_not_called()
+
+    def test_automatic_delivery_after_0730_is_blocked(self):
+        from datetime import datetime, timezone, timedelta
+        bdt = timezone(timedelta(hours=6))
+        with self.assertRaisesRegex(RuntimeError, "outside"):
+            notify.enforce_automatic_morning_window(
+                datetime(2026, 12, 11, 7, 30, tzinfo=bdt))
+
     def test_safe_text_escapes_html(self):
         self.assertEqual(notify.safe_text('<hello & "world">'), '&lt;hello &amp; &quot;world&quot;&gt;')
 
