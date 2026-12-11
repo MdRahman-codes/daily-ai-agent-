@@ -1,0 +1,112 @@
+name: Recovery for December 11 Telegram briefing
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/recovery-2026-12-11.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-ai-agent-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Validate new fix
+        run: python -m unittest discover -s tests -v
+      - name: Generate missing December 11 briefing
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.6-flash
+          GEMINI_FALLBACK_MODELS: gemini-3.5-flash-lite,gemini-3.8-flash
+          GEMINI_RETRIES_PER_MODEL: '2'
+        run: python generate.py
+      - name: Confirm content is dated today and includes all sections
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timedelta, timezone
+          doc=json.load(open("site/content.json", encoding="utf-8"))
+          day=datetime.now(timezone(timedelta(hours=6))).strftime("%Y-%m-%d")
+          if day != "2026-12-11" or doc.get("date_key") != day:
+              raise RuntimeError("Out-of-date or incorrect briefing: refusing to send")
+          if len(doc.get("facts") or []) != 2 or len((doc.get("learning") or {}).get("cybersecurity_words") or []) != 2:
+              raise RuntimeError("Incomplete daily sections")
+          print("Bengali daily briefing for December 11 validated.")
+          PY
+      - name: Upload pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Upload generated briefing
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovered-briefing-dec11
+          path: site/content.json
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        uses: actions/deploy-pages@v4
+        id: deployment
+
+  notify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download recovered briefing
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-briefing-dec11
+          path: site
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Send only unsent Telegram slots with persistent ledger
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python notify.py
+      - name: Record successfully delivered topics
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python archive_history.py
