@@ -14,10 +14,10 @@
     },
     {
       "attempts": 1,
-      "message_id": null,
+      "message_id": 195,
       "run_id": "48909637125",
-      "status": "sending",
-      "updated_at": "2026-12-12T07:02:22.568192+06:00"
+      "status": "sent",
+      "updated_at": "2026-12-12T07:02:24.646884+06:00"
     },
     {
       "attempts": 0,
