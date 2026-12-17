@@ -20,9 +20,11 @@
       "updated_at": "2026-12-17T07:04:40.003834+06:00"
     },
     {
-      "attempts": 0,
+      "attempts": 1,
       "message_id": null,
-      "status": "pending"
+      "run_id": "49946766899",
+      "status": "sending",
+      "updated_at": "2026-12-17T07:04:41.475612+06:00"
     }
   ],
   "version": 1
