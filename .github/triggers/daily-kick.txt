@@ -1,5 +1,4 @@
-ডেইলি এআই এজেন্টের সকালের বার্তা চালু করার অনুরোধ।
-তারিখ: ২০২৬-১২-১৮
-সময়: সকাল ৭:০৬:১৬
-সময় অঞ্চল: বাংলাদেশ (Asia/Dhaka)
-এই পরিবর্তনের মাধ্যমে নির্ধারিত তিনটি বাংলা বার্তার GitHub Actions প্রক্রিয়া শুরু হোক।
+Daily AI Agent fallback trigger
+Date: 2026-12-18
+Time: 07:14:23 Asia/Dhaka
+Purpose: Trigger the daily Telegram fallback workflow. The workflow must run check_today.py first and skip sending if today's message has already been sent.
