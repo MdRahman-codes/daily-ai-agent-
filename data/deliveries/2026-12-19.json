@@ -21,10 +21,10 @@
     },
     {
       "attempts": 1,
-      "message_id": null,
+      "message_id": 218,
       "run_id": "50421863995",
-      "status": "sending",
-      "updated_at": "2026-12-19T07:01:17.160126+06:00"
+      "status": "sent",
+      "updated_at": "2026-12-19T07:01:19.080162+06:00"
     }
   ],
   "version": 1
