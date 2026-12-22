@@ -47,14 +47,40 @@ jobs:
       - name: Run local tests
         if: steps.freshness.outputs.skip != 'true'
         run: python -m unittest discover -s tests -v
-      - name: Generate daily briefing
+      - name: Generate daily briefing with Gemini
+        id: ai_generation
         if: steps.freshness.outputs.skip != 'true'
+        continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.6-flash
           GEMINI_FALLBACK_MODELS: gemini-3.5-flash-lite,gemini-3.8-flash
           GEMINI_RETRIES_PER_MODEL: '2'
         run: python generate.py
+      - name: Generate curated Bengali backup when Gemini or AI review fails
+        if: steps.freshness.outputs.skip != 'true' && steps.ai_generation.outcome == 'failure'
+        run: |
+          echo "Gemini generation or safety review failed; using prewritten source-aware Bengali educational backup."
+          python offline_briefing.py
+      - name: Validate complete daily content and Telegram formatting
+        if: steps.freshness.outputs.skip != 'true'
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime,timedelta,timezone
+          from notify import build_messages
+          from generate import validate_bangla_briefing
+          with open("site/content.json", encoding="utf-8") as handle:
+              briefing=json.load(handle)
+          expected=datetime.now(timezone(timedelta(hours=6))).strftime("%Y-%m-%d")
+          if briefing.get("date_key")!=expected:
+              raise RuntimeError("Generated briefing has an incorrect Bangladesh date")
+          validate_bangla_briefing(briefing["business_idea"],briefing["research_paper"],briefing["facts"])
+          messages=build_messages(briefing)
+          if len(messages)!=3:
+              raise RuntimeError("Exactly three daily messages required")
+          print("Daily briefing and all three Telegram HTML messages validated.")
+          PY
       - name: Upload GitHub Pages artifact
         if: steps.freshness.outputs.skip != 'true'
         uses: actions/upload-pages-artifact@v3
