@@ -2,8 +2,8 @@
   "date": "2026-12-22",
   "digest": null,
   "health_alert": {
-    "status": "sending",
-    "updated_at": "2026-12-22T07:40:31.546742+06:00"
+    "status": "sent",
+    "updated_at": "2026-12-22T07:40:34.191403+06:00"
   },
   "messages": [
     {
