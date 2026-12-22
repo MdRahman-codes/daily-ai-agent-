@@ -58,7 +58,7 @@ class OfflineBriefingTests(unittest.TestCase):
     def test_backup_does_not_claim_live_verification(self):
         content=offline_briefing.create_briefing(
             datetime(2026,12,22,7,5,tzinfo=BDT),{"papers":[],"businesses":[]})
-        self.assertIn("নতুন করে",content["verification_note"])
+        self.assertIn("সরাসরি যাচাই করা হয়নি",content["verification_note"])
         self.assertFalse(any(item["source_verified"] for item in content["facts"]))
         self.assertIsNone(content["business_idea"]["success_probability"])
 
