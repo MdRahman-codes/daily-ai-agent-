@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-25",
+  "digest": "a1599d1205ff092890bd488247299b3183aeecf57a933d8ec138635573a99d8f",
+  "health_alert": {
+    "status": "pending"
+  },
+  "messages": [
+    {
+      "attempts": 1,
+      "message_id": null,
+      "run_id": "51699120190",
+      "status": "sending",
+      "updated_at": "2026-12-25T07:11:20.432924+06:00"
+    },
+    {
+      "attempts": 0,
+      "message_id": null,
+      "status": "pending"
+    },
+    {
+      "attempts": 0,
+      "message_id": null,
+      "status": "pending"
+    }
+  ],
+  "version": 1
+}
