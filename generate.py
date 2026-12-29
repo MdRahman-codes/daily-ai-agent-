@@ -48,7 +48,38 @@ def require_bangla_text(value: object, name: str) -> None:
         raise RuntimeError(f"{name} must contain Bengali explanation before publishing")
 
 
+
+# The user does not want unrelated or physical-service businesses.
+DISALLOWED_BUSINESS_TOPICS = (
+    "সাইকেল", "বাইসাইকেল", "মেরামত", "রক্ষণাবেক্ষণ", "মেকানিক",
+    "ফটোগ্রাফি", "লন্ড্রি", "রিসাইক্লিং", "থ্রিফট", "জুতা পরিষ্কার",
+    "স্ন্যাকস", "ফুড ডেলিভারি", "খাবার বিক্রি", "কুরিয়ার",
+    "bicycle", "bike repair", "laundry", "photography", "thrift",
+    "food delivery", "bike maintenance", "cycle maintenance",
+)
+RELEVANT_BUSINESS_TOPICS = (
+    "ডিজিটাল", "ওয়েব", "ওয়েব", "সাইবার", "সফটওয়্যার",
+    "অ্যাপ", "ইউআই", "ডিজাইন", "নকশা", "প্রেজেন্টেশন", "পোর্টফোলিও",
+    "আইটি", "প্রোগ্রাম", "কোড", "স্টাডি", "শিক্ষা", "টেক", "লিনাক্স",
+    "নেটওয়ার্কিং", "টেমপ্লেট", "ইন্টারভিউ", "ইংরেজি", "অ্যাসাইনমেন্ট",
+    "কুইজ", "রিভিশন", "ড্যাশবোর্ড", "হ্যাকাথন", "গাইড", "লার্নিং",
+    "ওয়ার্কশপ", "ওয়ার্কশপ", "ক্লাবের ওয়েবসাইট", "ইনভয়েস",
+    "digital", "website", "software", "cyber", "education",
+)
+def validate_business_relevance(business: dict) -> None:
+    """Fail closed for odd/nonprofessional ideas; workflow falls back safely."""
+    title = str(business.get("title", "")).strip().lower()
+    overview = str(business.get("overview", "")).strip().lower()
+    if not title:
+        raise RuntimeError("Business title is missing")
+    if any(term in title or term in overview for term in DISALLOWED_BUSINESS_TOPICS):
+        raise RuntimeError("Business idea does not match the user's digital/tech interests")
+    if not any(term in title for term in RELEVANT_BUSINESS_TOPICS):
+        raise RuntimeError("Business idea must be digital, educational or technology-related")
+
 def validate_bangla_briefing(business: dict, paper: dict, facts: list[dict]) -> None:
+    require_bangla_text(business.get('title'), 'business.title')
+    validate_business_relevance(business)
     for field in ("title", "category", "overview", "problem", "target_customer",
                   "revenue_model", "first_step", "risks", "confidence_note",
                   "demand_reason", "validation_plan"):
@@ -469,23 +500,37 @@ def is_cybersecurity_paper(title: str, abstract: str = "") -> bool:
 
 
 BUSINESS_SECTORS = (
-    "low-cost campus printing and course-material service; planning only until lawful permission",
-    "small student-oriented tutoring or skill coaching; planning only until lawful permission",
-    "student convenience stationery or study kit concept; planning only until lawful permission",
-    "second-hand book and study material marketplace concept; planning only until lawful permission",
-    "basic device maintenance service concept; planning only until lawful permission",
-    "affordable translation and language support concept; planning only until lawful permission",
-    "low-capital digital design and presentation service; planning only until lawful permission",
-    "student event support and photography concept; planning only until lawful permission",
-    "small healthy snack or food pre-order concept; planning only until lawful permission",
-    "digital products and study templates concept; planning only until lawful permission",
-    "campus bicycle maintenance concept; planning only until lawful permission",
-    "student-focused delivery coordination concept; planning only until lawful permission",
-    "low-cost cybersecurity awareness workshop concept; planning only until lawful permission",
-    "reusable goods and thrift resale concept; planning only until lawful permission",
-    "university-approved entrepreneurship competition idea with no commercial activity",
-    "small eco-friendly campus essentials concept; planning only until lawful permission",
-    "local accommodation information service concept; planning only until lawful permission",
+    "student portfolio websites and professional CV landing pages; prototype/planning ONLY pending written immigration clearance",
+    "university tech club websites and event registration prototypes; prototype/planning ONLY pending written immigration clearance",
+    "cybersecurity awareness microcourses and training quizzes; prototype/planning ONLY pending written immigration clearance",
+    "ringgit student budget dashboard and fintech education templates; prototype/planning ONLY pending written immigration clearance",
+    "bilingual technical glossary app for cybersecurity students; prototype/planning ONLY pending written immigration clearance",
+    "responsive UI and UX templates for microbusinesses; prototype/planning ONLY pending written immigration clearance",
+    "student revision planner and spaced repetition web app; prototype/planning ONLY pending written immigration clearance",
+    "microbusiness inventory and order-management software prototypes; prototype/planning ONLY pending written immigration clearance",
+    "QR menu website templates for independent cafes; prototype/planning ONLY pending written immigration clearance",
+    "networking fundamentals interactive quizzes; prototype/planning ONLY pending written immigration clearance",
+    "professional startup pitch-deck and presentation templates; prototype/planning ONLY pending written immigration clearance",
+    "Linux fundamentals lab-learning flashcards; prototype/planning ONLY pending written immigration clearance",
+    "safe mock phishing awareness quiz design for campus clubs; prototype/planning ONLY pending written immigration clearance",
+    "internship portfolio and ATS-friendly resume design templates; prototype/planning ONLY pending written immigration clearance",
+    "student assignment management and team collaboration boards; prototype/planning ONLY pending written immigration clearance",
+    "digital branding starter kits for lawful student entrepreneurship projects; prototype/planning ONLY pending written immigration clearance",
+    "website accessibility audit learning toolkit and UX checklists; prototype/planning ONLY pending written immigration clearance",
+    "digital invoicing and expense tracking templates for future authorized businesses; prototype/planning ONLY pending written immigration clearance",
+    "cybersecurity educational glossary mini-site; prototype/planning ONLY pending written immigration clearance",
+    "official-source international student onboarding information platform; prototype/planning ONLY pending written immigration clearance",
+    "Laravel small business CMS website prototype; prototype/planning ONLY pending written immigration clearance",
+    "technical workshop informational website demo; prototype/planning ONLY pending written immigration clearance",
+    "software project Kanban dashboard templates; prototype/planning ONLY pending written immigration clearance",
+    "cybersecurity lab tracking and report-writing templates; prototype/planning ONLY pending written immigration clearance",
+    "searchable digital study notes prototype; prototype/planning ONLY pending written immigration clearance",
+    "digital English technical presentation practice platform; prototype/planning ONLY pending written immigration clearance",
+    "multifactor login awareness visual-learning pack; prototype/planning ONLY pending written immigration clearance",
+    "noncommercial educational event QR registration prototype; prototype/planning ONLY pending written immigration clearance",
+    "catalog website templates using fictional inventory; prototype/planning ONLY pending written immigration clearance",
+    "hackathon team MVP planning and pitch toolkit; prototype/planning ONLY pending written immigration clearance",
+    "beginner code-review learning checklist and tool; prototype/planning ONLY pending written immigration clearance",
 )
 
 
@@ -733,6 +778,7 @@ ALL user-facing fields MUST be in fluent Bengali script; English JSON keys, Engl
 DATE: {date_label_bn}.
 MALAYSIA BUSINESS CONCEPT OF THE DAY: {sector}.
 The business concept is for the Malaysia campus/student market, NOT Bangladesh. Include affordable real customer demand and a LOW-CAPITAL initial investment under RM5,000.
+Business ideas MUST be credible professional digital/web development/software/cybersecurity education/UI/UX or educational technology projects. NEVER suggest bicycle maintenance or any other physical odd-job activity, repair services, photography, printing, food vending, household cleaning, delivery, or physical reselling. The title must specifically reflect the given digital topic and student developer background.
 CRITICAL LAW AND STUDENT SAFETY: A Malaysian Student Pass does NOT automatically authorize self-employment, selling, freelancing, operating a store, or working in a company. International students generally need Immigration approval for restricted 20-hour-per-week part-time work during semester breaks/qualifying holidays in approved sectors, and operating one's own business may require a DIFFERENT immigration permission, licensing and SSM registration. Do NOT imply that any idea is legal to operate merely by being a student, or encourage unauthorized online/offline work or renting someone else's license.
 Until written Immigration and university international office clearance, suggest market research, free noncommercial prototypes, campus entrepreneurship learning, customer interviews without taking payments, and planning ONLY. Do not recommend taking customers, income, paid freelancing or sales before approval. State explicit permission-first steps and costs for a hypothetical legally authorized later launch.
 Official reference URLs: https://educationmalaysia.gov.my/get-in-touch/faq ; https://www.imi.gov.my/index.php/en/main-services/pass/student-pass/ ; https://www.ssm.com.my/Pages/SSM-Business-Advisory.aspx

@@ -110,7 +110,7 @@ class GenerateTests(unittest.TestCase):
         }
         generated = {
             "business_idea": {
-                "title": "দোকানের ধারণা", "category": "খুচরা ব্যবসা", "overview": "ব্যবসার বিবরণ", "problem": "ব্যবসার সমস্যা", "target_customer": "স্থানীয় ক্রেতা",
+                "title": "ডিজিটাল স্টাডি নোট টেমপ্লেট", "category": "খুচরা ব্যবসা", "overview": "ব্যবসার বিবরণ", "problem": "ব্যবসার সমস্যা", "target_customer": "স্থানীয় ক্রেতা",
                 "revenue_model": "পণ্য বিক্রি", "first_step": "চাহিদা যাচাই", "risks": "প্রতিযোগিতা", "confidence_note": "লাভের নিশ্চয়তা নেই",
                 "legal_approval_steps_bn": "অনুমতির আগে ব্যবসা নয়",
                 "demand_reason": "নিত্যপ্রয়োজন", "validation_plan": "ছোট পরিসরে পরীক্ষা",
@@ -130,7 +130,7 @@ class GenerateTests(unittest.TestCase):
             generate.main()
             payload = json.loads((Path(tmp) / 'content.json').read_text(encoding='utf-8'))
             self.assertEqual(len(payload['facts']), 2)
-            self.assertEqual(payload['business_idea']['title'], 'দোকানের ধারণা')
+            self.assertEqual(payload['business_idea']['title'], 'ডিজিটাল স্টাডি নোট টেমপ্লেট')
             self.assertEqual(payload['research_paper']['summary']['title_bn'], 'গবেষণার উদাহরণ')
             from datetime import datetime, timezone, timedelta
             today = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=6)))
@@ -225,6 +225,51 @@ class GenerateTests(unittest.TestCase):
                 {"item": "B", "estimated_myr": 500},
                 {"item": "C", "estimated_myr": 100}
             ]})
+
+    def test_rejects_unrelated_odd_business_ideas(self):
+        disallowed = [
+            "সাইকেল মেইনটেন্যান্স সেবা",
+            "ফটোগ্রাফি সার্ভিস",
+            "লন্ড্রি পরিষ্কার ব্যবসা",
+            "বাইসাইকেল মেরামত ব্যবসা",
+            "Bike maintenance services",
+            "ফুড ডেলিভারি",
+        ]
+        for title in disallowed:
+            with self.subTest(title=title):
+                with self.assertRaises(RuntimeError):
+                    generate.validate_business_relevance({
+                        "title": title,
+                        "overview": "মালয়েশিয়ায় ছাত্রদের জন্য ব্যবসা"
+                    })
+
+    def test_accepts_relevant_digital_business_ideas(self):
+        titles = [
+            "লারাভেল ওয়েবসাইট ডিজাইন প্রোটোটাইপ",
+            "সাইবার সচেতনতার শিক্ষামূলক অ্যাপ",
+            "ছোট ব্যবসার সফটওয়্যার ডেমো",
+            "ডিজিটাল স্টাডি নোট টেমপ্লেট",
+        ]
+        for title in titles:
+            with self.subTest(title=title):
+                generate.validate_business_relevance({
+                    "title": title,
+                    "overview": "শিক্ষার্থীদের জন্য ডিজিটাল টুলের পরিকল্পনা"
+                })
+
+    def test_all_curated_business_sectors_are_professional_digital(self):
+        forbidden = generate.DISALLOWED_BUSINESS_TOPICS
+        self.assertEqual(len(generate.BUSINESS_SECTORS), 31)
+        for sector in generate.BUSINESS_SECTORS:
+            self.assertTrue(any(word in sector for word in
+                ("software", "website", "cybersecurity", "digital", "web",
+                 "learning", "study", "UI", "UX", "pitch", "design",
+                 "Linux", "login", "code", "hackathon", "portfolio",
+                 "registration", "onboarding", "Laravel", "internship",
+                 "Kanban", "inventory", "QR", "education",
+                 "networking", "workshop", "budget", "CMS", "fintech",
+                 "assignment", "invoicing")), sector)
+            self.assertFalse(any(word in sector.lower() for word in forbidden))
 
     def test_business_sectors_include_offline_options(self):
         self.assertTrue(any("student" in x for x in generate.BUSINESS_SECTORS))
