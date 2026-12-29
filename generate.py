@@ -525,7 +525,7 @@ BUSINESS_SECTORS = (
     "software project Kanban dashboard templates; prototype/planning ONLY pending written immigration clearance",
     "cybersecurity lab tracking and report-writing templates; prototype/planning ONLY pending written immigration clearance",
     "searchable digital study notes prototype; prototype/planning ONLY pending written immigration clearance",
-    "English technical presentation practice platform; prototype/planning ONLY pending written immigration clearance",
+    "digital English technical presentation practice platform; prototype/planning ONLY pending written immigration clearance",
     "multifactor login awareness visual-learning pack; prototype/planning ONLY pending written immigration clearance",
     "noncommercial educational event QR registration prototype; prototype/planning ONLY pending written immigration clearance",
     "catalog website templates using fictional inventory; prototype/planning ONLY pending written immigration clearance",
