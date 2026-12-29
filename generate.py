@@ -78,6 +78,7 @@ def validate_business_relevance(business: dict) -> None:
         raise RuntimeError("Business idea must be digital, educational or technology-related")
 
 def validate_bangla_briefing(business: dict, paper: dict, facts: list[dict]) -> None:
+    require_bangla_text(business.get('title'), 'business.title')
     validate_business_relevance(business)
     for field in ("title", "category", "overview", "problem", "target_customer",
                   "revenue_model", "first_step", "risks", "confidence_note",
@@ -514,7 +515,7 @@ BUSINESS_SECTORS = (
     "safe mock phishing awareness quiz design for campus clubs; prototype/planning ONLY pending written immigration clearance",
     "internship portfolio and ATS-friendly resume design templates; prototype/planning ONLY pending written immigration clearance",
     "student assignment management and team collaboration boards; prototype/planning ONLY pending written immigration clearance",
-    "branding starter kits for lawful student entrepreneurship projects; prototype/planning ONLY pending written immigration clearance",
+    "digital branding starter kits for lawful student entrepreneurship projects; prototype/planning ONLY pending written immigration clearance",
     "website accessibility audit learning toolkit and UX checklists; prototype/planning ONLY pending written immigration clearance",
     "digital invoicing and expense tracking templates for future authorized businesses; prototype/planning ONLY pending written immigration clearance",
     "cybersecurity educational glossary mini-site; prototype/planning ONLY pending written immigration clearance",
