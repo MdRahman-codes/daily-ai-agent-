@@ -8,10 +8,10 @@
   "messages": [
     {
       "attempts": 1,
-      "message_id": null,
+      "message_id": 243,
       "run_id": "52506411773",
-      "status": "sending",
-      "updated_at": "2026-12-29T17:01:42.880220+06:00"
+      "status": "sent",
+      "updated_at": "2026-12-29T17:01:44.806409+06:00"
     },
     {
       "attempts": 0,
