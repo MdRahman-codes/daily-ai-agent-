@@ -226,6 +226,51 @@ class GenerateTests(unittest.TestCase):
                 {"item": "C", "estimated_myr": 100}
             ]})
 
+    def test_rejects_unrelated_odd_business_ideas(self):
+        disallowed = [
+            "সাইকেল মেইনটেন্যান্স সেবা",
+            "ফটোগ্রাফি সার্ভিস",
+            "লন্ড্রি পরিষ্কার ব্যবসা",
+            "বাইসাইকেল মেরামত ব্যবসা",
+            "Bike maintenance services",
+            "ফুড ডেলিভারি",
+        ]
+        for title in disallowed:
+            with self.subTest(title=title):
+                with self.assertRaises(RuntimeError):
+                    generate.validate_business_relevance({
+                        "title": title,
+                        "overview": "মালয়েশিয়ায় ছাত্রদের জন্য ব্যবসা"
+                    })
+
+    def test_accepts_relevant_digital_business_ideas(self):
+        titles = [
+            "লারাভেল ওয়েবসাইট ডিজাইন প্রোটোটাইপ",
+            "সাইবার সচেতনতার শিক্ষামূলক অ্যাপ",
+            "ছোট ব্যবসার সফটওয়্যার ডেমো",
+            "ডিজিটাল স্টাডি নোট টেমপ্লেট",
+        ]
+        for title in titles:
+            with self.subTest(title=title):
+                generate.validate_business_relevance({
+                    "title": title,
+                    "overview": "শিক্ষার্থীদের জন্য ডিজিটাল টুলের পরিকল্পনা"
+                })
+
+    def test_all_curated_business_sectors_are_professional_digital(self):
+        forbidden = generate.DISALLOWED_BUSINESS_TOPICS
+        self.assertEqual(len(generate.BUSINESS_SECTORS), 31)
+        for sector in generate.BUSINESS_SECTORS:
+            self.assertTrue(any(word in sector for word in
+                ("software", "website", "cybersecurity", "digital", "web",
+                 "learning", "study", "UI", "UX", "pitch", "design",
+                 "Linux", "login", "code", "hackathon", "portfolio",
+                 "registration", "onboarding", "Laravel", "internship",
+                 "Kanban", "inventory", "QR", "education",
+                 "networking", "workshop", "budget", "CMS", "fintech",
+                 "assignment", "invoicing")), sector)
+            self.assertFalse(any(word in sector.lower() for word in forbidden))
+
     def test_business_sectors_include_offline_options(self):
         self.assertTrue(any("student" in x for x in generate.BUSINESS_SECTORS))
         self.assertTrue(any("cybersecurity" in x for x in generate.BUSINESS_SECTORS))
