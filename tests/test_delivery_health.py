@@ -86,6 +86,50 @@ class HealthTests(unittest.TestCase):
                     dry_run=True),"ready")
                 send.assert_not_called()
 
+    def test_missing_pages_gets_offline_rescue_at_0725(self):
+        store = FakeStore()
+        def persist_three(briefing, *_args):
+            self.assertEqual(briefing["content_origin"], "curated_offline_backup")
+            for entry in store.state["messages"]:
+                entry["status"] = "sent"
+        with patch("delivery_health.fetch_today", return_value=None):
+            with patch("offline_briefing.create_briefing", return_value={
+                "date_key": "2026-12-01",
+                "content_origin": "curated_offline_backup"
+            }) as content:
+                with patch("delivery_health.notify.deliver", side_effect=persist_three) as send:
+                    result = delivery_health.check_once(
+                        store, local(7,25),
+                        "https://mdrahman-codes.github.io/daily-ai-agent-/content.json",
+                        "fake-token", "123", "run", "https://github.com/owner/repo/actions/runs/1")
+        self.assertEqual(result, "offline_recovered")
+        content.assert_called_once()
+        send.assert_called_once()
+
+    def test_health_fallback_never_regenerates_after_partial_send(self):
+        store = FakeStore(["sent", "pending", "pending"])
+        with patch("delivery_health.fetch_today", return_value=None):
+            with patch("offline_briefing.create_briefing") as fallback:
+                with patch("delivery_health.notify.deliver") as send:
+                    outcome = delivery_health.check_once(
+                        store, local(7,25),
+                        "https://mdrahman-codes.github.io/daily-ai-agent-/content.json",
+                        "fake-token", "123", "run", "https://github.com/owner/repo/actions/runs/1")
+        self.assertEqual(outcome, "not_ready")
+        fallback.assert_not_called()
+        send.assert_not_called()
+
+    def test_early_health_audit_does_not_generate_offline(self):
+        store = FakeStore()
+        with patch("delivery_health.fetch_today", return_value=None):
+            with patch("offline_briefing.create_briefing") as fallback:
+                outcome = delivery_health.check_once(
+                    store, local(7,12),
+                    "https://mdrahman-codes.github.io/daily-ai-agent-/content.json",
+                    "fake-token", "123", "run", "https://github.com/owner/repo/actions/runs/1")
+        self.assertEqual(outcome, "not_ready")
+        fallback.assert_not_called()
+
     def test_alert_explains_every_slot_in_bengali(self):
         text=delivery_health.build_alert(
             "2026-12-01",FakeStore(["sent","uncertain","pending"]).state,

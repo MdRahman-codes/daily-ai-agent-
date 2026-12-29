@@ -110,7 +110,7 @@ class GenerateTests(unittest.TestCase):
         }
         generated = {
             "business_idea": {
-                "title": "দোকানের ধারণা", "category": "খুচরা ব্যবসা", "overview": "ব্যবসার বিবরণ", "problem": "ব্যবসার সমস্যা", "target_customer": "স্থানীয় ক্রেতা",
+                "title": "ডিজিটাল স্টাডি নোট টেমপ্লেট", "category": "খুচরা ব্যবসা", "overview": "ব্যবসার বিবরণ", "problem": "ব্যবসার সমস্যা", "target_customer": "স্থানীয় ক্রেতা",
                 "revenue_model": "পণ্য বিক্রি", "first_step": "চাহিদা যাচাই", "risks": "প্রতিযোগিতা", "confidence_note": "লাভের নিশ্চয়তা নেই",
                 "legal_approval_steps_bn": "অনুমতির আগে ব্যবসা নয়",
                 "demand_reason": "নিত্যপ্রয়োজন", "validation_plan": "ছোট পরিসরে পরীক্ষা",
@@ -130,7 +130,7 @@ class GenerateTests(unittest.TestCase):
             generate.main()
             payload = json.loads((Path(tmp) / 'content.json').read_text(encoding='utf-8'))
             self.assertEqual(len(payload['facts']), 2)
-            self.assertEqual(payload['business_idea']['title'], 'দোকানের ধারণা')
+            self.assertEqual(payload['business_idea']['title'], 'ডিজিটাল স্টাডি নোট টেমপ্লেট')
             self.assertEqual(payload['research_paper']['summary']['title_bn'], 'গবেষণার উদাহরণ')
             from datetime import datetime, timezone, timedelta
             today = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=6)))

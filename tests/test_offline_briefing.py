@@ -34,6 +34,17 @@ class OfflineBriefingTests(unittest.TestCase):
             self.assertIn("https://arxiv.org", messages[1])
             self.assertIn("সাইবার নিরাপত্তা", messages[1])
 
+    def test_curated_business_ideas_exclude_odd_or_physical_service_work(self):
+        import generate
+        self.assertEqual(len(offline_briefing.BUSINESS_IDEAS), 31)
+        for title, target, demand, plan in offline_briefing.BUSINESS_IDEAS:
+            generate.validate_business_relevance({
+                "title": title,
+                "overview": f"{demand}। {plan}"
+            })
+            self.assertNotIn("সাইকেল", title)
+            self.assertNotIn("মেরামত", title)
+
     def test_papers_all_have_noninvented_guide(self):
         ids={item[0] for item in PAPERS}
         self.assertEqual(ids, set(offline_briefing.PAPER_GUIDES))
