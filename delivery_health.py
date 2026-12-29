@@ -120,8 +120,35 @@ def check_once(store: GitHubLedger, now: datetime, briefing_url: str,
                 print("Safe recovery successful: three message identifiers are recorded.")
                 return "recovered"
             return "incomplete"
-        print("No current published briefing to resume; will check again.")
-        return "not_ready"
+        # External daily kickoff may not run at all and GitHub's schedule can
+        # be delayed by hours. The 07:25 health push must independently rescue
+        # a fully missing day without depending on the stale Pages website.
+        # Never regenerate if a digest was already claimed elsewhere: only
+        # the original content can safely resume a partially sent sequence.
+        fresh_state, _ = store.read(day)
+        if (fresh_state.get("digest") or
+                any(item != "pending" for item in statuses(fresh_state))):
+            print("Existing delivery attempt detected; no different-content fallback will be sent.")
+            return "not_ready"
+        if now.astimezone(BDT).minute < 20:
+            print("Giving the ordinary morning workflow time to finish before offline rescue.")
+            return "not_ready"
+        if dry_run:
+            print("Dry-run: would prepare a Gemini-independent offline briefing and attempt delivery.")
+            return "offline_ready"
+        from offline_briefing import create_briefing
+        print("Today's Pages briefing is missing. Preparing independent, curated Bengali backup.")
+        backup = create_briefing(now)
+        try:
+            notify.deliver(backup, store, token, chat_id, run_id)
+        except (notify.RetryableSendFailure, notify.PermanentSendFailure,
+                notify.AmbiguousSendFailure, LedgerError):
+            print("Offline rescue did not fully complete; message-specific status was retained.")
+        refreshed, _ = store.read(day)
+        if statuses(refreshed) == ["sent"] * 3:
+            print("Offline morning rescue successful: all three message IDs recorded.")
+            return "offline_recovered"
+        return "incomplete"
     if in_morning(now):
         print("One message is in-flight or uncertain; refusing a duplicate send.")
         return "uncertain"
