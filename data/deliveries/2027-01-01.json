@@ -2,8 +2,8 @@
   "date": "2027-01-01",
   "digest": "3b0e655327b8ec113d72f358e6074d733f34063db0d41eb5e251217bfe2caea9",
   "health_alert": {
-    "status": "sending",
-    "updated_at": "2027-01-01T07:41:35.888668+06:00"
+    "status": "sent",
+    "updated_at": "2027-01-01T07:41:38.099651+06:00"
   },
   "messages": [
     {
